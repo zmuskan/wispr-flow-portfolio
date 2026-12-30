@@ -1,168 +1,132 @@
-import { ExternalLink, GraduationCap, Check, AppWindow, Code2, Database, Network, Sparkles, Workflow } from "lucide-react";
-import { TOOLKIT } from "@/data/content";
-import { SketchUnderline } from "@/components/scrapbook/Scrapbook";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ArrowUpRight } from "lucide-react";
+import { LEVELS, REPOS, TOOL_GROUPS } from "@/data/tools";
 
-const STACK_CATEGORIES = [
-  {
-    icon: AppWindow,
-    title: "01 — Programming & Data",
-    items: ["Python", "SQL", "JavaScript", "TypeScript", "NumPy", "Pandas", "scikit-learn"],
-  },
-  {
-    icon: Workflow,
-    title: "02 — Backend Engineering & APIs",
-    items: ["FastAPI", "Flask", "REST APIs", "Pydantic", "SQLAlchemy", "BeautifulSoup", "Trafilatura"],
-  },
-  {
-    icon: Database,
-    title: "03 — Databases & Geospatial Systems",
-    items: ["PostgreSQL", "Supabase", "PostGIS", "Database Design"],
-  },
-  {
-    icon: Code2,
-    title: "04 — Frontend Engineering",
-    items: ["React", "TypeScript", "Vite", "Tailwind CSS", "TanStack Router", "Zustand", "Axios"],
-  },
-  {
-    icon: Sparkles,
-    title: "05 — AI, Machine Learning & Generative AI",
-    items: [
-      "scikit-learn",
-      "Machine Learning Workflows",
-      "LangChain",
-      "FAISS",
-      "Ollama",
-      "OpenAI / ChatGPT",
-      "Google Gemini API",
-      "Claude",
-      "GitHub Copilot",
-      "Prompt Engineering",
-    ],
-  },
-  {
-    icon: Network,
-    title: "06 — Cloud, Deployment & Developer Tools",
-    items: ["Docker", "Git", "GitHub", "Vercel", "Render", "Microsoft Fabric", "Streamlit", "Jupyter Notebook"],
-  },
-];
+const ALL = TOOL_GROUPS.flatMap((g) => g.tools);
+const fileUrl = (repo, path) => `${REPOS[repo].url}/tree/${REPOS[repo].branch}/${path}`;
 
-function TechItem({ item }) {
-  return <span className="chip">{item}</span>;
-}
+/** Yarn from the chosen tool to every project whose code proves it. */
+function Yarn({ board, active }) {
+  const [paths, setPaths] = useState([]);
 
-function CompletedMarker() {
+  const measure = useCallback(() => {
+    const el = board.current;
+    if (!el || getComputedStyle(el.querySelector(".pins")).position === "static") return setPaths([]);
+    const base = el.getBoundingClientRect();
+    const from = el.querySelector(`[data-tool="${active.id}"]`)?.getBoundingClientRect();
+    if (!from) return setPaths([]);
+    const x1 = from.right - base.left - 6;
+    const y1 = from.top + from.height / 2 - base.top;
+    return setPaths(
+      Object.keys(active.proof).map((repo) => {
+        const pin = el.querySelector(`[data-pin="${repo}"]`).getBoundingClientRect();
+        const x2 = pin.left - base.left + 9;
+        const y2 = pin.top - base.top + 16;
+        const sag = 34 + Math.abs(y2 - y1) * 0.12;
+        const mid = (x1 + x2) / 2;
+        return { repo, d: `M${x1} ${y1} C ${mid} ${y1 + sag}, ${mid} ${y2 + sag}, ${x2} ${y2}`, x1, y1 };
+      })
+    );
+  }, [active, board]);
+
+  useLayoutEffect(measure, [measure]);
+  useEffect(() => {
+    const ro = new ResizeObserver(measure);
+    ro.observe(board.current);
+    document.fonts?.ready.then(measure);
+    return () => ro.disconnect();
+  }, [board, measure]);
+
   return (
-    <span className="w-4 h-4 rounded-full bg-[#D98B9C] flex items-center justify-center shrink-0 mt-0.5 cert-marker">
-      <Check size={9} strokeWidth={3.5} className="text-white" />
-    </span>
+    <svg className="yarn" aria-hidden="true">
+      {paths.map((p) => (
+        <g key={`${active.id}-${p.repo}`}>
+          <path className="yarn-shadow" d={p.d} transform="translate(3 7)" />
+          <path className="yarn-line" d={p.d} pathLength="1" />
+        </g>
+      ))}
+      {paths[0] && <circle cx={paths[0].x1} cy={paths[0].y1} r="5" />}
+    </svg>
   );
 }
 
 export default function ToolkitScene() {
-  const t = TOOLKIT;
+  const board = useRef(null);
+  const [active, setActive] = useState(() => ALL.find((t) => t.id === "fastapi"));
+  const proofs = Object.entries(active.proof);
+
   return (
-    <div className="scene-scroll h-full" data-inner-scroll data-testid="toolkit-content">
-      <div className="max-w-[1400px] mx-auto px-6 sm:px-10 xl:px-16 pb-12 min-h-full flex flex-col justify-center gap-4">
-        <div className="flex flex-col lg:flex-row gap-4 lg:gap-10 items-start">
-          <div className="lg:w-[300px] shrink-0 pt-1">
-            <h2 className="t-serif italic font-medium text-cream text-[clamp(30px,3.4vw,48px)] leading-[1.05]">
-              {t.heading}
-            </h2>
-            <SketchUnderline width={140} className="mt-1" />
-            <p className="mt-3 text-[12.5px] sm:text-[13.5px] leading-relaxed text-cream/80 max-w-[300px]">{t.copy}</p>
-          </div>
-        </div>
+    <div className="toolkit" data-testid="toolkit-content">
+      <header className="toolkit-head">
+        <h2 className="display">What I work with, and where to check</h2>
+        <p>Pick a tool to see which projects use it. The links open the actual files.</p>
+        <dl className="levels">
+          {Object.entries(LEVELS).map(([k, l]) => (
+            <div key={k} className={`lv-${k}`}>
+              <dt>{l.label}</dt>
+              <dd>{l.hint}</dd>
+            </div>
+          ))}
+        </dl>
+      </header>
 
-        <div className="paper p-5 sm:p-6 relative" style={{ "--rot": "0deg" }}>
-          <div className="flex items-center justify-center gap-2">
-            <GraduationCap size={17} className="text-[#7A4B33]" />
-            <h3 className="t-play font-extrabold text-[17px] sm:text-[18px] text-center">Courses &amp; Certifications</h3>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-x-8 gap-y-5 mt-4">
-            <section>
-              <h4 className="flex items-center gap-2 text-[10px] font-extrabold tracking-[0.14em] uppercase opacity-70 mb-2.5">
-                <CompletedMarker /> Completed
-              </h4>
-              <ul className="space-y-2">
-                {t.certs.completed.map((cert) => (
-                  <li key={cert.name}>
-                    <a
-                      href={cert.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      data-testid="cert-link"
-                      className="group flex items-start gap-2 text-[11.5px] leading-snug"
+      <div className="board" ref={board}>
+        <div className="groups">
+          {TOOL_GROUPS.map((g) => (
+            <section key={g.id} aria-labelledby={`tg-${g.id}`}>
+              <h3 id={`tg-${g.id}`}>{g.title}</h3>
+              <ul>
+                {g.tools.map((t) => (
+                  <li key={t.id}>
+                    <button
+                      type="button"
+                      data-tool={t.id}
+                      className={`tag lv-${t.level}`}
+                      aria-pressed={active.id === t.id}
+                      onClick={() => setActive(t)}
+                      onPointerEnter={(e) => e.pointerType === "mouse" && setActive(t)}
                     >
-                      <CompletedMarker />
-                      <span>
-                        <span className="font-bold group-hover:underline decoration-[#A94B66]">{cert.name}</span>
-                        <span className="opacity-60"> — {cert.provider}</span>
-                        <ExternalLink size={9} className="inline ml-1 text-[#A94B66]" />
-                      </span>
-                    </a>
+                      {t.name}
+                      <span className="sr-only">, {LEVELS[t.level].label.toLowerCase()}</span>
+                    </button>
                   </li>
                 ))}
               </ul>
             </section>
-
-            <section>
-              <h4 className="flex items-center gap-2 text-[10px] font-extrabold tracking-[0.14em] uppercase opacity-70 mb-2.5">
-                <span className="w-4 h-4 rounded-full border-[1.5px] border-[var(--ink)]/60 shrink-0 cert-marker" />
-                In Progress
-              </h4>
-              <ul className="space-y-2">
-                {t.certs.inProgress.map((name) => (
-                  <li key={name} className="flex items-start gap-2 text-[11.5px] leading-snug">
-                    <span className="w-4 h-4 rounded-full border-[1.5px] border-[var(--ink)]/60 shrink-0 mt-0.5 cert-marker" />
-                    <span className="font-semibold">{name}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-
-            <section>
-              <h4 className="flex items-center gap-2 text-[10px] font-extrabold tracking-[0.14em] uppercase opacity-70 mb-2.5">
-                <span className="w-2 h-2 rounded-full bg-[var(--ink)]/35 shrink-0 mx-1 cert-marker" />
-                Familiar With
-              </h4>
-              <ul className="space-y-2">
-                {t.certs.familiar.map((name) => (
-                  <li key={name} className="flex items-start gap-2 text-[11.5px] leading-snug">
-                    <span className="w-2 h-2 rounded-full bg-[var(--ink)]/35 shrink-0 mt-1.5 mx-1" />
-                    <span>{name}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          </div>
+          ))}
         </div>
 
-        <div className="paper flex-1 p-5 sm:p-6" style={{ "--rot": "0deg" }}>
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-7 gap-y-5">
-            {STACK_CATEGORIES.map((cat) => {
-              const Icon = cat.icon;
-              return (
-                <div key={cat.title} className="toolkit-category">
-                  <div className="flex items-center gap-2.5">
-                    <span className="cat-icon">
-                      <Icon size={14} strokeWidth={2.2} />
-                    </span>
-                    <h3 className="t-play font-bold text-[15px] leading-tight">{cat.title}</h3>
-                  </div>
-                  <div className="flex flex-wrap gap-1.5 mt-2.5">
-                    {cat.items.map((item) => (
-                      <TechItem key={`${cat.title}-${item}`} item={item} />
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+        <ul className="pins" aria-label="Projects">
+          {Object.entries(REPOS).map(([id, r]) => {
+            const path = active.proof[id];
+            return (
+              <li key={id} data-pin={id} className={path ? "is-on" : ""}>
+                <strong>{r.name}</strong>
+                {path ? (
+                  <a href={fileUrl(id, path)} target="_blank" rel="noopener noreferrer" title={path}>
+                    {path.split("/").slice(-2).join("/")} <ArrowUpRight size={13} aria-hidden="true" />
+                  </a>
+                ) : (
+                  <span>not used here</span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        <Yarn board={board} active={active} />
+      </div>
 
-        <div className="scroll-hint xl:hidden">
-          <span>keep scrolling</span>
-        </div>
+      <div className="tool-card" aria-live="polite" data-testid="tool-card">
+        <h3 className="display">{active.name}</h3>
+        <p className="tool-level">{LEVELS[active.level].label}</p>
+        <p>{active.use}</p>
+        <p className="tool-proof">
+          {proofs.map(([repo, path]) => (
+            <a key={repo} href={fileUrl(repo, path)} target="_blank" rel="noopener noreferrer">
+              {REPOS[repo].name} <ArrowUpRight size={14} aria-hidden="true" />
+            </a>
+          ))}
+        </p>
       </div>
     </div>
   );

@@ -1,0 +1,40 @@
+.home { --px: 0; --py: 0; position: relative; min-height: 100%; height: 100vh; height: 100svh; min-height: 640px; max-height: 1180px; isolation: isolate; overflow: hidden; }
+.home-film { position: absolute; z-index: 1; right: calc(var(--gut) * 0.75); top: calc(var(--nav-h) + 8px); width: min(67vw, calc((100svh - var(--nav-h) - 120px) * 1.72)); transform: translate(calc(var(--px) * -10px), calc(var(--py) * -8px)); transition: transform 0.6s var(--ease); }
+.home-film .clip { aspect-ratio: 16 / 9; }
+/* The lamp doesn't reach the left edge, so the headline can cross the print and stay readable. */
+.home-film .print::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(24, 11, 7, 0.86) 4%, rgba(24, 11, 7, 0.45) 22%, rgba(24, 11, 7, 0) 44%); }
+.home-text { position: absolute; z-index: 2; left: var(--gut); top: calc(var(--nav-h) + clamp(18px, 5vh, 60px)); width: min(620px, 48vw); }
+.home-name { font: 600 clamp(26px, 2.4vw, 40px)/1 var(--font-hand); color: var(--rose-soft); transform: rotate(-2deg); transform-origin: left; }
+.home-headline { font: italic 500 min(8.1vw, 15.5svh, 148px)/0.88 var(--font-serif); letter-spacing: -0.035em; margin: 12px 0 0 -0.04em; width: max-content; text-shadow: 0 2px 26px rgba(20, 8, 4, 0.55); }
+.home-headline .line { display: block; overflow: hidden; padding: 0.06em 0.12em 0.17em 0.05em; margin-bottom: -0.2em; }
+.home-headline .line > span { display: block; }
+.home-role { margin-top: clamp(20px, 3.6vh, 38px); font-weight: 700; font-size: clamp(13px, 1.05vw, 16px); letter-spacing: 0.09em; text-transform: uppercase; color: var(--gold); max-width: 25vw; }
+.home-copy { margin-top: 10px; max-width: 25vw; font-size: clamp(16px, 1.18vw, 19px); line-height: 1.55; }
+.home-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; margin-top: clamp(16px, 2.8vh, 28px); }
+.home-actions .text-link { margin-left: 8px; }
+.home-character { position: absolute; z-index: 3; right: clamp(10px, 3vw, 60px); bottom: 0; width: min(29vw, 47svh, 500px); transform: translate(calc(var(--px) * 22px), calc(var(--py) * 6px + 8px)); transition: transform 0.5s var(--ease); }
+.envelope-wrap.home-envelope { position: absolute; z-index: 4; left: 57%; bottom: 40px; }
+.home-next { position: absolute; z-index: 3; left: 47%; bottom: 26px; display: inline-flex; align-items: center; gap: 6px; font-size: 23px; color: var(--cream); padding: 8px; }
+.home-next svg { animation: nudge 2.4s ease-in-out infinite; }
+@keyframes nudge { 50% { transform: translateY(5px); } }
+
+@media (max-width: 860px) {
+  .home { height: auto; max-height: none; display: flex; flex-direction: column; padding-bottom: 0; }
+  .home-film { position: relative; inset: auto; width: calc(100% + 40px); margin: -4px -20px 0; transform: none; }
+  .home-film .print { padding: 0; background: none; box-shadow: none; }
+  .home-film .print > .tape { display: none; }
+  .home-film .clip { aspect-ratio: auto; height: min(64vw, 46svh); padding-top: var(--nav-h); box-sizing: content-box; }
+  .home-film .clip video { position: absolute; inset: 0; object-position: 66% 40%; }
+  .home-film .print::after { background: linear-gradient(rgba(24, 11, 7, 0.75), rgba(24, 11, 7, 0) 32%, rgba(24, 11, 7, 0) 52%, rgba(30, 14, 9, 0.92)); }
+  .home-film .clip-btn { right: 34px; bottom: 22px; }
+  .home-text { position: relative; inset: auto; width: auto; padding: 0 var(--gut); margin-top: calc(min(17.5vw, 130px) * -0.72); }
+  .home-name { position: absolute; top: -34px; left: var(--gut); font-size: 27px; text-shadow: 0 1px 10px #1d0d07; }
+  .home-headline { font-size: min(17.5vw, 130px); margin-top: 0; }
+  .home-role { max-width: none; } .home-copy { font-size: 17px; max-width: 32em; }
+  .home-character { position: relative; inset: auto; right: auto; width: min(66vw, 380px); margin: 30px 8px 0 auto; transform: none; }
+  .envelope-wrap.home-envelope { left: var(--gut); bottom: 78px; transform: scale(0.86); transform-origin: left bottom; }
+  .home-envelope .envelope-note { left: 0; margin-left: 0; }
+  .home-next { left: var(--gut); bottom: 12px; padding: 10px 0; }
+}
+@media (max-width: 860px) and (min-width: 600px) { .home-character { width: 340px; margin-top: -110px; } }
+@media (min-width: 861px) and (max-width: 1180px) { .home-text { width: 44vw; } .home-copy { max-width: 24vw; font-size: 15px; } }

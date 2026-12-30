@@ -1,64 +1,101 @@
+import { useEffect, useRef } from "react";
+import { motion } from "framer-motion";
 import { ArrowDown } from "lucide-react";
-import { HOME } from "@/data/content";
-import { BG_TEXTURE } from "@/data/media";
-import { VideoCard } from "@/components/media/MediaBits";
-import RoundSecretScroll from "../components/scrapbook/RoundSecretScroll";
-import { SketchUnderline, Tape } from "@/components/scrapbook/Scrapbook";
+import { HOME, LINKS } from "@/data/content";
+import { MEDIA } from "@/data/media";
+import { sceneHref } from "@/lib/route";
+import { Clip } from "@/components/media/MediaBits";
+import DeskCharacter from "@/components/character/DeskCharacter";
+import SecretEnvelope from "@/components/scrapbook/SecretEnvelope";
+import { Tape } from "@/components/scrapbook/Scrapbook";
+import FallingLeaves from "@/components/scrapbook/FallingLeaves";
 
-export default function HomeScene({ goTo }) {
-  const personalName = "ZAIBA MUSKAN D.M.";
-  const professionalDescriptor = "SOFTWARE · DATA · APPLIED AI";
-  const supportingCopy = "An engineer by training, a builder by choice, and a storyteller at heart — turning ideas into products, content, and a life I'm proud of.";
-  const heroVideo = {
-    src: "/assets/images/vids.bne/hero.wispr.mp4",
-    alt: "Zaiba smiling at her laptop in warm candlelight",
-  };
+const rise = (delay) => ({
+  initial: { opacity: 0, y: 34 },
+  animate: { opacity: 1, y: 0 },
+  transition: { duration: 0.9, delay, ease: [0.2, 0.7, 0.2, 1] },
+});
+
+export default function HomeScene() {
+  const root = useRef(null);
+
+  // One pointer listener feeds the parallax of every layer through CSS variables.
+  useEffect(() => {
+    const el = root.current;
+    if (!window.matchMedia("(hover: hover) and (prefers-reduced-motion: no-preference)").matches) return undefined;
+    let raf = 0;
+    const move = (e) => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        el.style.setProperty("--px", (e.clientX / window.innerWidth - 0.5).toFixed(3));
+        el.style.setProperty("--py", (e.clientY / window.innerHeight - 0.5).toFixed(3));
+      });
+    };
+    window.addEventListener("pointermove", move, { passive: true });
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("pointermove", move);
+    };
+  }, []);
 
   return (
-    <div
-      className="h-full w-full max-w-[1500px] mx-auto px-6 sm:px-12 xl:px-20 pb-10 flex flex-col lg:flex-row items-center justify-center gap-7 lg:gap-10"
-      data-testid="home-content"
-    >
-      <div className="lg:w-[29%] text-center lg:text-left">
-        <p className="t-serif italic text-[12px] sm:text-[13px] uppercase tracking-[0.18em] text-[var(--pink)]/90 text-center lg:text-left">
-          {personalName}
-        </p>
-        <p className="mt-2 text-[11px] sm:text-[12px] font-extrabold uppercase tracking-[0.22em] text-[var(--pink)]/90 text-center lg:text-left">
-          {professionalDescriptor}
-        </p>
-        <div className="mt-1.5 flex justify-center lg:justify-start">
-          <SketchUnderline width={175} />
-        </div>
-        <p className="mt-5 text-[clamp(13px,1vw,15.5px)] leading-relaxed text-cream/85 max-w-[360px] mx-auto lg:mx-0">
-          {supportingCopy}
-        </p>
-        <button
-          data-testid="explore-my-world-btn"
-          onClick={() => goTo(1)}
-          className="btn-pink mt-7 inline-flex items-center gap-2 px-6 py-3 text-[15px]"
+    <div className="home" ref={root} data-testid="home-content">
+      <FallingLeaves />
+      <div className="home-film">
+        <motion.div
+          className="print"
+          initial={{ rotate: 2.5, y: 60, scale: 0.96 }}
+          animate={{ rotate: -1.2, y: 0, scale: 1 }}
+          transition={{ duration: 1.1, ease: [0.2, 0.7, 0.2, 1] }}
         >
-          {HOME.cta} <ArrowDown size={16} strokeWidth={2.5} />
-        </button>
-      </div>
-
-      <div className="lg:flex-1 w-full max-w-[660px] relative">
-        <div className="relative rotate-[-1.2deg]">
           <Tape tone="cream" />
-          <VideoCard
-            entry={heroVideo}
-            fallbackSrc={BG_TEXTURE}
-            className="aspect-video rounded-xl overflow-hidden border border-[rgba(255,242,219,0.14)] shadow-[0_26px_60px_rgba(12,5,3,0.6)]"
-            objectPosition="center 30%"
-            muted
-            loop
-            autoplay
-          />
-        </div>
+          <Clip {...MEDIA.hero} eager />
+        </motion.div>
       </div>
 
-      <div className="lg:w-[272px] w-full max-w-[330px] lg:max-w-none shrink-0">
-        <RoundSecretScroll />
+      <div className="home-text">
+        <motion.p className="home-name" {...rise(0.15)}>
+          {HOME.name}
+        </motion.p>
+        <h1 className="home-headline">
+          {HOME.headline.map((line, i) => (
+            <span className="line" key={line}>
+              <motion.span
+                initial={{ y: "105%" }}
+                animate={{ y: 0 }}
+                transition={{ duration: 0.95, delay: 0.25 + i * 0.1, ease: [0.2, 0.7, 0.2, 1] }}
+              >
+                {line}{" "}
+              </motion.span>
+            </span>
+          ))}
+        </h1>
+        <motion.div {...rise(0.6)}>
+          <p className="home-role">{HOME.role}</p>
+          <p className="home-copy">{HOME.copy}</p>
+          <div className="home-actions">
+            <a className="btn btn-rose" href="#projects" data-testid="cta-work">
+              Explore selected work
+            </a>
+            <a className="btn btn-line" href={LINKS.resume} target="_blank" rel="noopener noreferrer" data-testid="cta-resume">
+              View résumé
+            </a>
+            <a className="text-link" href="#contact" data-testid="cta-contact">
+              Contact
+            </a>
+          </div>
+        </motion.div>
       </div>
+
+      <div className="home-character">
+        <motion.div {...rise(0.75)}>
+          <DeskCharacter alt="Illustrated 3D-style portrait of a young woman in a pink sweatshirt, thinking at her laptop." />
+        </motion.div>
+      </div>
+      <SecretEnvelope className="home-envelope" />
+      <a className="home-next hand" href={sceneHref(1)}>
+        my story <ArrowDown size={16} aria-hidden="true" />
+      </a>
     </div>
   );
 }
