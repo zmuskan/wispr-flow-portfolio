@@ -5,6 +5,8 @@ module.exports = {
     darkMode: ["class"],
     content: [
     "./src/**/*.{js,jsx,ts,tsx}",
+    // The shadcn kit is not used by any scene. Remove this line if you start using it.
+    "!./src/components/ui/**",
     "./public/index.html"
   ],
   theme: {

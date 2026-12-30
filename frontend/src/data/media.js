@@ -1,51 +1,26 @@
-// Central asset manifest — every reserved media slot lives here.
-// Populate each slot with the existing file paths in the public asset tree.
-
-export const BG_TEXTURE = "/assets/images/espresso-bg.jpeg";
+// Every video and picture the site shows that isn't a project screenshot.
+const I = "/assets/images/";
+const P = "/assets/posters/";
 
 export const MEDIA = {
-  home: {
-    heroVideo: { src: "/assets/images/vids.bne/hero.wispr.mp4", alt: "Zaiba smiling at her laptop in warm candlelight" },
-  },
-
-  next: {
-    video: { src: "/assets/images/vids.bne/lastpageedit.mp4", alt: "Illustrated character overlooking a sunset city skyline" },
-  },
-
-  story: {
-    chemicalEngineering: { video: { src: "/assets/images/story/chemicalengg.mp4", alt: "Chemical engineering lab work and equipment" } },
-    contentCreation: { videos: [
-      { src: "/assets/images/story/content1.mp4", alt: "Content creation footage one" },
-    ] },
-    cpa: {
-      video: { src: "/assets/images/story/instacpavid.mp4", alt: "DSCE CPA content team video" },
-      supportingImage: { src: "/assets/images/story/cpa1.jpeg", alt: "CPA content team photo" },
-      instagramUrl: "https://www.instagram.com/reel/CzBrSMcs-1v/?srtk=MXNsOGRoZG13OGZ2Zw==",
-    },
-    iedc: { image: { src: "/assets/images/story/iedc.jpeg", alt: "IEDC campus innovation work" } },
-    under25: { image: { src: "/assets/images/story/under25.jpeg", alt: "Under 25 community event" } },
-    dataEngineering: { customVisual: "code-editor" },
-    socialService: { media: { src: "/assets/images/story/gopals.jpg", alt: "Gopal's run to heal community initiative" } },
-    candleMaking: { images: [
-      { src: "/assets/images/story/candles1.jpg", alt: "Hand-poured candle making process" },
-      { src: "/assets/images/story/candles2.jpg", alt: "Finished candle making detail" },
-    ] },
-    braceletMaking: { images: [
-      { src: "/assets/images/story/bracelet.jpg", alt: "Handmade bracelet craft" },
-    ] },
-  },
-
-  wispr: {
-    spokenPromptRecording: null,
-    transcriptionEvidence: null,
-    emergentInitial: null,
-    emergentImproved: null,
-  },
-
-  build: {
-    nivaas: { src: "/assets/images/projects/nivas.mp4", alt: "NIVAAS product interface video" },
-    ansme: { src: "/assets/images/projects/ansmevid.mp4", alt: "ANSME product comparison demo video" },
-    pat: { src: "/assets/images/projects/patinternship.jpeg", alt: "PAT internship work snapshot" },
-    minirag: { src: "/assets/images/projects/ragbot.jpeg", alt: "Mini RAG bot project screenshot" },
-  },
+  hero: { src: I + "vids.bne/hero.wispr.mp4", poster: P + "hero.webp", alt: "Zaiba at her laptop by candlelight, thinking, beside a taped note headed On my mind" },
+  next: { src: I + "vids.bne/lastpageedit.mp4", poster: P + "next.webp", alt: "Seen from behind, a girl in a pink sweater looks out over a city at sunset" },
+  lab: { src: I + "story/chemicalengg.mp4", poster: P + "chemicalengg.webp", alt: "Zaiba in the chemical engineering lab" },
+  content1: { src: I + "story/content1.mp4", poster: P + "content1.webp", alt: "Zaiba speaking to camera in a blazer" },
+  content2: { src: I + "story/content2.mp4", poster: P + "content2.webp", alt: "Zaiba speaking to camera in a pink sweater" },
+  cpa: { src: I + "story/instacpavid.mp4", poster: P + "instacpavid.webp", alt: "A reel made for the DSCE CPA content team" },
+  aunty: { src: I + "auntyvid.mp4", poster: P + "aunty.webp", alt: "A very expressive aunty" },
+  poem: { src: I + "story/cpa1.webp", alt: "Printed page: Beyond the Siren’s Call, by Zaiba Muskan, content team" },
+  iedc: { src: I + "story/iedc.webp", alt: "Zaiba speaking at IEDC DSCE’s E-Summit ’23" },
+  under25: { src: I + "story/under25.webp", alt: "A packed crowd at the Under 25 Film Festival" },
+  gopals: { src: I + "story/gopals.webp", alt: "Volunteers and organisers on stage at GoPals Run to Heal" },
+  candles1: { src: I + "story/candles1.webp", alt: "Red flower-shaped candles with green leaves" },
+  candles2: { src: I + "story/candles2.webp", alt: "A strawberry candle in a glass" },
+  bracelet: { src: I + "story/bracelet.webp", alt: "Hands threading beads for a bracelet" },
+  certificate: { src: I + "projects/patinternship.webp", alt: "Internship completion certificate from Edutainer, PAT Technologies Private Limited" },
+  before: { src: I + "emergent/emergent1.webp", alt: "First generated version of the site: an empty frame on brown" },
+  after: { src: I + "emergent/emergent3.webp", alt: "Later version of the site with the desk video and paper note" },
+  cat: { src: "/assets/character/cat-books.webp", alt: "A cat asleep on books about machine learning, data science and Python" },
 };
+
+export const CPA_REEL = "https://www.instagram.com/reel/CzBrSMcs-1v/";

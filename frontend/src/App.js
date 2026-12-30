@@ -1,203 +1,134 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { Component, Suspense, lazy, useCallback, useEffect, useRef } from "react";
+import { MotionConfig, motion, useReducedMotion } from "framer-motion";
 import Navigation from "@/components/Navigation";
-import WalkingGirlCursor from "@/components/cursor/WalkingGirlCursor";
-import { SCENE_NAMES } from "@/data/content";
-import { MEDIA, BG_TEXTURE } from "@/data/media";
+import SceneFooter from "@/components/SceneFooter";
+import { usePaperTurn } from "@/components/motion/PaperTurn";
+import { SCENES } from "@/data/content";
+import { goToScene, parseHash, useHash } from "@/lib/route";
 import HomeScene from "@/scenes/HomeScene";
-import StoryScene from "@/scenes/StoryScene";
-import ToolkitScene from "@/scenes/ToolkitScene";
-import WisprScene, { WisprFloatingEasterEgg } from "@/scenes/WisprScene";
-import BuildScene from "@/scenes/BuildScene";
-import NextScene from "@/scenes/NextScene";
+import { afterLoad } from "@/lib/afterLoad";
 
-const SCENES = [HomeScene, StoryScene, ToolkitScene, WisprScene, BuildScene, NextScene];
-const slug = (s) => s.toLowerCase().replace(/\s+/g, "-");
+// The first scene ships with the page. The rest are fetched when the browser is idle,
+// so they are there before the paper has finished turning.
+const later = [
+  () => import("@/scenes/StoryScene"),
+  () => import("@/scenes/ToolkitScene"),
+  () => import("@/scenes/ProcessScene"),
+  () => import("@/scenes/ProjectsScene"),
+  () => import("@/scenes/ContactScene"),
+];
+const VIEWS = [HomeScene, ...later.map((load) => lazy(load))];
+const LAST = SCENES.length - 1;
 
-const isEditable = (el) =>
-  !!el && !!el.closest && el.closest('input, textarea, select, [contenteditable="true"], [data-no-scene-nav]');
+const ownsKeys = (el) =>
+  !!el?.closest?.('input, textarea, select, [contenteditable="true"], [role="tablist"], [role="dialog"], [data-no-scene-nav]');
 
-// Returns true when the gesture should be consumed by an inner scroll container.
-const innerScrollable = (target, deltaY) => {
-  const sc = target && target.closest ? target.closest("[data-inner-scroll]") : null;
-  if (!sc || sc.scrollHeight <= sc.clientHeight + 2) return false;
-  const atTop = sc.scrollTop <= 1;
-  const atBottom = sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 2;
-  return (deltaY > 0 && !atBottom) || (deltaY < 0 && !atTop);
-};
-
-class SceneErrorBoundary extends React.Component {
-  constructor(props) {
-    super(props);
-    this.state = { err: null };
-  }
-  static getDerivedStateFromError(err) {
-    return { err };
+class SceneErrorBoundary extends Component {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
   }
   render() {
-    if (this.state.err) {
-      return (
-        <div className="h-full flex flex-col items-center justify-center text-cream/90 px-8 text-center">
-          <p className="t-serif italic text-2xl">Something came unstuck in this scene.</p>
-          <button className="btn-pink mt-4 px-5 py-2 text-sm" onClick={() => this.setState({ err: null })}>
-            Try again
-          </button>
-        </div>
-      );
-    }
-    return this.props.children;
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div className="scene-error">
+        <p className="display">Something came unstuck in this scene.</p>
+        <button type="button" className="btn btn-rose" onClick={() => this.setState({ failed: false })}>
+          Try again
+        </button>
+      </div>
+    );
   }
-}
-
-function SceneControls({ index, goTo }) {
-  return (
-    <>
-      <div className="dots" role="tablist" aria-label="Scene indicator">
-        {SCENE_NAMES.map((name, i) => (
-          <button
-            key={name}
-            role="tab"
-            aria-selected={i === index}
-            aria-label={`Go to ${name}`}
-            data-testid={`dot-${slug(name)}`}
-            className={i === index ? "on" : ""}
-            onClick={() => goTo(i)}
-          />
-        ))}
-      </div>
-      <div className="arrows">
-        <button onClick={() => goTo(index - 1)} disabled={index === 0} aria-label="Previous scene" data-testid="prev-scene-btn">
-          <ChevronUp size={17} />
-        </button>
-        <button onClick={() => goTo(index + 1)} disabled={index === 5} aria-label="Next scene" data-testid="next-scene-btn">
-          <ChevronDown size={17} />
-        </button>
-      </div>
-    </>
-  );
-}
-
-function LeafBackground() {
-  const reduced = useReducedMotion();
-  if (reduced) return null;
-
-  const leaves = [
-    { left: 7, top: -18, size: 16, delay: 0, duration: 19, rotate: 18, opacity: 0.48 },
-    { left: 12, top: -12, size: 20, delay: 2, duration: 24, rotate: -20, opacity: 0.42 },
-    { left: 20, top: -18, size: 15, delay: 5, duration: 21, rotate: 14, opacity: 0.38 },
-    { left: 30, top: -16, size: 18, delay: 3, duration: 26, rotate: -14, opacity: 0.44 },
-    { left: 38, top: -10, size: 17, delay: 1, duration: 18, rotate: 30, opacity: 0.5 },
-    { left: 49, top: -20, size: 21, delay: 4, duration: 22, rotate: -18, opacity: 0.45 },
-    { left: 58, top: -12, size: 18, delay: 6, duration: 20, rotate: 20, opacity: 0.39 },
-    { left: 67, top: -16, size: 22, delay: 2, duration: 23, rotate: -26, opacity: 0.46 },
-    { left: 76, top: -8, size: 16, delay: 4, duration: 19, rotate: 16, opacity: 0.41 },
-    { left: 84, top: -22, size: 20, delay: 1, duration: 25, rotate: -24, opacity: 0.44 },
-    { left: 91, top: -17, size: 15, delay: 3, duration: 21, rotate: 10, opacity: 0.39 },
-    { left: 96, top: -13, size: 18, delay: 7, duration: 24, rotate: -12, opacity: 0.42 },
-  ];
-
-  return (
-    <div className="leaf-layer" aria-hidden="true">
-      {leaves.map((leaf, index) => (
-        <span
-          key={index}
-          className="leaf"
-          style={{
-            left: `${leaf.left}%`,
-            top: `${leaf.top}px`,
-            width: `${leaf.size}px`,
-            height: `${leaf.size * 1.38}px`,
-            animationDelay: `${leaf.delay}s`,
-            animationDuration: `${leaf.duration}s`,
-            opacity: leaf.opacity,
-            '--leaf-rotation': `${leaf.rotate}deg`,
-          }}
-        />
-      ))}
-    </div>
-  );
 }
 
 export default function App() {
-  const [index, setIndex] = useState(0);
-  const indexRef = useRef(0);
-  const lockRef = useRef(false);
-  const lockTimer = useRef(null);
-  const accRef = useRef(0);
-  const lastWheel = useRef(0);
-  const touchRef = useRef(null);
+  const { index, detail } = parseHash(useHash());
   const reduced = useReducedMotion();
+  const [shown, sheet] = usePaperTurn(index, reduced);
+  const sceneRef = useRef(null);
+  const first = useRef(true);
 
-  const goTo = useCallback((i) => {
-    if (lockRef.current) return;
-    const next = Math.max(0, Math.min(SCENE_NAMES.length - 1, i));
-    if (next === indexRef.current) return;
-    indexRef.current = next;
-    lockRef.current = true;
-    clearTimeout(lockTimer.current);
-    lockTimer.current = setTimeout(() => {
-      lockRef.current = false;
-    }, 750);
-    setIndex(next);
+  const live = useRef({ index, detail, turning: false });
+  live.current = { index, detail, turning: shown !== index };
+
+  useEffect(() => afterLoad(() => later.forEach((load) => load().catch(() => {}))), []);
+
+  const step = useCallback((dir) => {
+    if (!live.current.turning) goToScene(live.current.index + dir);
   }, []);
 
+  // New scene: tell the tab, and move focus so keyboard and screen-reader users arrive too.
   useEffect(() => {
+    document.title = shown === 0 ? "Zaiba Muskan D.M. | Software, data and applied AI" : `${SCENES[shown].label} | Zaiba Muskan D.M.`;
+    if (first.current) first.current = false;
+    else sceneRef.current?.focus({ preventScroll: true });
+  }, [shown]);
+
+  useEffect(() => {
+    const room = (dir) => {
+      const el = sceneRef.current;
+      if (!el) return false;
+      return dir > 0 ? el.scrollTop + el.clientHeight < el.scrollHeight - 2 : el.scrollTop > 1;
+    };
+
+    // Scrolling reads the scene first. Only a fresh gesture at the very end turns the page.
+    let pushed = 0;
+    let lastWheel = 0;
+    let armed = true;
     const onWheel = (e) => {
-      if (isEditable(e.target)) return;
-      if (innerScrollable(e.target, e.deltaY)) return;
-      e.preventDefault();
-      if (lockRef.current) {
-        accRef.current = 0;
+      if (live.current.detail || ownsKeys(e.target) || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      const now = performance.now();
+      if (now - lastWheel > 220) {
+        armed = true;
+        pushed = 0;
+      }
+      lastWheel = now;
+      const dir = Math.sign(e.deltaY);
+      if (live.current.turning || room(dir)) {
+        armed = false;
         return;
       }
-      const now = Date.now();
-      if (now - lastWheel.current > 240) accRef.current = 0;
-      lastWheel.current = now;
-      accRef.current += e.deltaY;
-      if (Math.abs(accRef.current) >= 48) {
-        const dir = accRef.current > 0 ? 1 : -1;
-        accRef.current = 0;
-        goTo(indexRef.current + dir);
+      if (!armed) return;
+      pushed += e.deltaMode === 1 ? e.deltaY * 30 : e.deltaY;
+      if (Math.abs(pushed) > 90) {
+        armed = false;
+        step(dir);
       }
     };
 
     const onKey = (e) => {
-      if (isEditable(document.activeElement)) return;
-      const cur = indexRef.current;
-      if (["ArrowDown", "ArrowRight", "PageDown"].includes(e.key)) {
+      if (live.current.detail || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || ownsKeys(e.target)) return;
+      const el = sceneRef.current;
+      const vertical = { ArrowDown: [1, 90], PageDown: [1, 600], ArrowUp: [-1, 90], PageUp: [-1, 600] }[e.key];
+      if (vertical) {
+        const [dir, by] = vertical;
         e.preventDefault();
-        goTo(cur + 1);
-      } else if (["ArrowUp", "ArrowLeft", "PageUp"].includes(e.key)) {
-        e.preventDefault();
-        goTo(cur - 1);
-      } else if (e.key === "Home") {
-        e.preventDefault();
-        goTo(0);
-      } else if (e.key === "End") {
-        e.preventDefault();
-        goTo(SCENE_NAMES.length - 1);
-      }
+        if (room(dir)) el.scrollBy({ top: dir * by, behavior: "smooth" });
+        else if (!e.repeat) step(dir);
+      } else if (e.key === "ArrowRight") step(1);
+      else if (e.key === "ArrowLeft") step(-1);
+      else if (e.key === "Home") goToScene(0);
+      else if (e.key === "End") goToScene(LAST);
     };
 
+    let touch = null;
     const onTouchStart = (e) => {
       const t = e.touches[0];
-      touchRef.current = { x: t.clientX, y: t.clientY, target: e.target };
+      touch = e.touches.length === 1 && !live.current.detail ? { x: t.clientX, y: t.clientY, down: !room(1), up: !room(-1), target: e.target } : null;
     };
     const onTouchEnd = (e) => {
-      if (!touchRef.current) return;
+      if (!touch) return;
       const t = e.changedTouches[0];
-      const dx = t.clientX - touchRef.current.x;
-      const dy = t.clientY - touchRef.current.y;
-      const startTarget = touchRef.current.target;
-      touchRef.current = null;
-      if (Math.abs(dy) < 70 || Math.abs(dy) < Math.abs(dx) * 1.4) return;
-      if (startTarget && startTarget.closest && startTarget.closest("a, button, input, textarea, select")) return;
-      if (innerScrollable(startTarget, dy)) return;
-      goTo(indexRef.current + (dy > 0 ? 1 : -1));
+      const dx = t.clientX - touch.x;
+      const dy = t.clientY - touch.y;
+      const { down, up, target } = touch;
+      touch = null;
+      if (Math.abs(dy) < 90 || Math.abs(dy) < Math.abs(dx) * 1.6 || ownsKeys(target)) return;
+      if (dy < 0 && down) step(1);
+      else if (dy > 0 && up) step(-1);
     };
 
-    window.addEventListener("wheel", onWheel, { passive: false });
+    window.addEventListener("wheel", onWheel, { passive: true });
     window.addEventListener("keydown", onKey);
     window.addEventListener("touchstart", onTouchStart, { passive: true });
     window.addEventListener("touchend", onTouchEnd, { passive: true });
@@ -206,54 +137,36 @@ export default function App() {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("touchstart", onTouchStart);
       window.removeEventListener("touchend", onTouchEnd);
-      clearTimeout(lockTimer.current);
     };
-  }, [goTo]);
+  }, [step]);
 
-  const Scene = SCENES[index];
+  const View = VIEWS[shown];
+  const id = SCENES[shown].id;
 
   return (
-    <div className="app-root" data-testid="app-root">
-      <div className="bg-texture" style={{ backgroundImage: `url(${BG_TEXTURE})` }} aria-hidden="true" />
-      <div className="bg-vignette" aria-hidden="true" />
-      <LeafBackground />
-      <WalkingGirlCursor />
-      {index === 3 && <WisprFloatingEasterEgg />}
-      <Navigation index={index} goTo={goTo} />
-
-      <main className="scene-viewport" data-testid="scene-viewport">
-        <AnimatePresence initial={false}>
-          <motion.div
-            key={index}
-            className="scene"
-            data-testid={`scene-${slug(SCENE_NAMES[index])}`}
-            initial={{ opacity: 0, y: 26, scale: 0.985 }}
-            animate={{
-              opacity: 1,
-              y: 0,
-              scale: 1,
-              transition: { duration: reduced ? 0.01 : 0.62, ease: [0.45, 0.05, 0.25, 1] },
-            }}
-            exit={{
-              opacity: 0,
-              y: -22,
-              scale: 0.99,
-              transition: { duration: reduced ? 0.01 : 0.45, ease: "easeIn" },
-              pointerEvents: "none",
-            }}
-          >
-            <SceneErrorBoundary>
-              <Scene goTo={goTo} />
-            </SceneErrorBoundary>
-          </motion.div>
-        </AnimatePresence>
-      </main>
-
-      <SceneControls index={index} goTo={goTo} />
-
-      {index === 4 && MEDIA.next?.video?.src && (
-        <video src={MEDIA.next.video.src} preload="auto" muted className="hidden" aria-hidden="true" tabIndex={-1} />
-      )}
-    </div>
+    <MotionConfig reducedMotion="user">
+      <div className={`app on-${id}`} data-testid="app-root">
+        <Navigation index={index} onSkip={() => sceneRef.current?.focus()} />
+        <motion.main
+          key={id}
+          ref={sceneRef}
+          id="content"
+          tabIndex={-1}
+          className={`scene scene-${id}`}
+          data-testid={`scene-${id}`}
+          initial={first.current ? false : { opacity: 0, y: 40 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.7, ease: [0.2, 0.7, 0.2, 1], delay: reduced ? 0 : 0.1 }}
+        >
+          <SceneErrorBoundary>
+            <Suspense fallback={<div className="scene-wait" />}>
+              <View detail={index === shown ? detail : null} scroller={sceneRef} />
+              {shown < LAST && shown > 0 && <SceneFooter next={shown + 1} />}
+            </Suspense>
+          </SceneErrorBoundary>
+        </motion.main>
+        {sheet}
+      </div>
+    </MotionConfig>
   );
 }

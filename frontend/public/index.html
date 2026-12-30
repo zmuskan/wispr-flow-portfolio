@@ -3,11 +3,21 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#29150F" />
-    <meta name="description" content="Zaiba Muskan D.M. — a six-scene interactive scrapbook portfolio: story, toolkit, voice-first building with Wispr Flow, projects and what's next." />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <title>Zaiba Muskan D.M. — An Interactive Scrapbook</title>
+    <meta name="theme-color" content="#1f110c" />
+    <meta name="description" content="Zaiba Muskan D.M. builds data-driven products and applied AI systems. Software engineering, data and applied AI, Bengaluru." />
+    <meta property="og:title" content="Zaiba Muskan D.M. | I turn ideas into things that work" />
+    <meta property="og:description" content="Software engineering, data and applied AI. Selected work: ANSME, NIVAAS, Kal-Kar and Specora." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://wispr-flow-portfolio.netlify.app/" />
+    <meta property="og:image" content="https://wispr-flow-portfolio.netlify.app/assets/posters/hero.webp" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232d1912'/%3E%3Cpath d='M18 20h27L19 45h28' fill='none' stroke='%23e497a8' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+    <script>
+      // The hero poster is the largest paint on the first scene, and only there.
+      if (!location.hash || location.hash === "#home") document.head.insertAdjacentHTML("beforeend", '<link rel="preload" as="image" href="/assets/posters/hero.webp" fetchpriority="high">');
+    </script>
+    <style>:root { --wall: url("/assets/images/espresso-bg.webp"); }</style>
+    <title>Zaiba Muskan D.M. | Software, data and applied AI</title>
   </head>
   <body>
     <div id="root"></div>
