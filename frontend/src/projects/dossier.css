@@ -1,0 +1,52 @@
+.dossier { background: var(--ink); min-height: 100svh; }
+.dossier[data-over] { position: fixed; inset: 0; z-index: 20; overflow-y: auto; overscroll-behavior: contain; animation: rise 0.55s cubic-bezier(0.2, 0.7, 0.2, 1); }
+@keyframes rise { from { opacity: 0; transform: translateY(3rem); } }
+.dossier > :not(.dossier-bar) { max-width: 78rem; margin-inline: auto; padding-inline: var(--gutter); }
+.dossier > section, .dossier-two { padding-top: clamp(3.2rem, 7vw, 6rem); }
+.dossier-bar { position: sticky; top: 0; z-index: 3; display: flex; justify-content: space-between; padding: 0.95rem var(--gutter); background: var(--ink); border-bottom: 1px solid var(--line); font-size: 0.92rem; }
+.dossier-bar nav { display: flex; gap: 1.6rem; }
+.dossier-bar button { text-decoration: underline; text-decoration-color: var(--copper); text-underline-offset: 0.22em; }
+.dossier-bar button:hover { color: var(--fire); }
+.dossier-head { padding-top: clamp(3rem, 8vw, 7rem); }
+.dossier-head h1 { font-size: clamp(3.6rem, 13vw, 11rem); line-height: 0.92; outline: none; }
+.dossier-kind { font-family: var(--label); font-style: italic; color: var(--amber); font-size: 1.3rem; }
+.dossier-hook { font-family: var(--display); font-size: clamp(1.35rem, 2.5vw, 2.1rem); line-height: 1.32; max-width: 32ch; margin-top: 1.6rem; }
+.dossier-lead { margin-top: 3rem !important; }
+.dossier-lead img, .dossier-lead video { width: 100%; border-radius: 3px; }
+.dossier figcaption { color: var(--ash); font-size: 0.94rem; margin-top: 0.7rem; }
+.dossier h2 { font-size: clamp(1.7rem, 2.8vw, 2.4rem); margin-bottom: 1.3rem; }
+.dossier-two { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem clamp(2rem, 6vw, 6rem); }
+.dossier-two p + p { margin-top: 1rem; }
+
+.flow { display: grid; grid-template-columns: repeat(3, 1fr); row-gap: 2.4rem; counter-reset: s; }
+.flow li { position: relative; counter-increment: s; border-top: 1px solid var(--copper); padding: 1.25rem 1.8rem 0 0; }
+.flow li::before { content: ""; position: absolute; top: -5px; left: 0; width: 9px; height: 9px; border-radius: 50%; background: var(--fire); box-shadow: 0 0 1.1rem 0.2rem rgb(229 147 53 / 0.5); }
+.flow li:last-child { border-image: linear-gradient(90deg, var(--copper), transparent) 1; }
+.flow h3 { font-size: 1.35rem; margin-bottom: 0.35rem; }
+.flow h3::before { content: counter(s, lower-roman) ". "; font-family: var(--label); font-style: italic; color: var(--amber); }
+.flow-aside { font-family: var(--label); font-style: italic; color: var(--gold); margin-top: 0.35rem; }
+.flow-note { margin-top: 2.2rem; color: var(--ash); max-width: 44rem; }
+.decisions > div { display: grid; grid-template-columns: 2fr 3fr; gap: 0.5rem 3rem; padding: 1.3rem 0; border-top: 1px solid var(--line); }
+.decisions dt { font-family: var(--display); font-size: 1.35rem; line-height: 1.25; }
+.results { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 2.2rem; }
+.results > div { display: flex; flex-direction: column; }
+.results .figure { order: -1; font-family: var(--display); font-size: clamp(2.2rem, 3.8vw, 3.3rem); line-height: 1.1; color: var(--fire); white-space: nowrap; }
+.results .note { color: var(--ash); font-size: 0.92rem; margin-top: 0.35rem; }
+.source { margin-top: 1.8rem; color: var(--ash); }
+.limits { display: grid; gap: 0.8rem; }
+.stack > div { padding: 0.65rem 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: 7rem 1fr; gap: 1rem; }
+.stack dt { font-family: var(--label); color: var(--amber); font-size: 1.05rem; }
+.shots { display: grid; grid-template-columns: 1fr 1fr; gap: 2.2rem 1.6rem; align-items: start; }
+.shots img { width: 100%; border-radius: 3px; }
+.shots figure:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+.dossier-foot { padding-block: clamp(4rem, 8vw, 7rem) 4rem; display: grid; gap: 0.5rem; }
+.dossier-foot span { color: var(--ash); }
+.dossier-next { font-family: var(--display); font-size: clamp(1.8rem, 4vw, 3.2rem); margin-top: 2.5rem; }
+
+@media (max-width: 760px) {
+  .dossier-two, .flow, .shots, .decisions > div { grid-template-columns: 1fr; }
+  .flow { row-gap: 0; border-left: 1px solid var(--copper); margin-left: 4px; }
+  .flow li, .flow li:last-child { border: 0; padding: 0 0 1.7rem 1.4rem; }
+  .flow li::before { top: 0.5rem; left: -5px; }
+}
+@media (prefers-reduced-motion: reduce) { .dossier[data-over] { animation: none; } }
