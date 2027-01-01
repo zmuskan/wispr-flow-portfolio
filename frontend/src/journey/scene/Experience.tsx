@@ -13,7 +13,7 @@ const Brain = lazy(() => import("./Brain"));
 const Hall = lazy(() => import("./Hall"));
 
 const from = new THREE.Vector3(), at = new THREE.Vector3(), p2 = new THREE.Vector3(), l2 = new THREE.Vector3();
-const ANGLE: Record<string, number> = { nivaas: 0.5, ansme: 0.2, specora: 0.42, "kal-kar": 0.48 };
+const ANGLE: Record<string, number> = { nivaas: 0.5, ansme: 0.2, specora: 0.42, "kal-kar": 0.26 };
 const drift = { x: 0, y: 0 };
 
 function CameraRig() {
@@ -40,7 +40,7 @@ function CameraRig() {
     if (rig.inside > 0 && last) {
       const e = THREE.MathUtils.smootherstep(rig.inside, 0, 1);
       const tall = size.width / size.height < 0.9;
-      const a = (-(ANGLE[last.id] ?? 0.5) * (tall ? 0.5 : 1) + drift.x * 0.22) * last.side;
+      const a = (-(ANGLE[last.id] ?? 0.5) * (tall ? 0.5 : 1) + drift.x * 0.15) * last.side;
       const r = tall ? 5.3 : 4.5;
       p2.set(last.side * (ALCOVE.x + 0.35) - last.side * Math.cos(a) * r, HALL.floor + (tall ? 2.6 : 2.05) + drift.y * 0.5, last.z + Math.sin(a) * r * -last.side);
       l2.set(last.side * (ALCOVE.x + (tall ? 0.1 : 0)), HALL.floor + (tall ? 0.35 : 0.95), last.z - (tall ? 0 : 0.55));
