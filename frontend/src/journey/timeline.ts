@@ -2,28 +2,30 @@ import gsap from "gsap";
 import { BRAIN, STOPS } from "./layout";
 import { rig } from "./state";
 
-/**
- * Entry: opening to glass brain. Plays by itself the moment someone shows intent,
- * and plays faster if they keep scrolling.
- */
+/** How much scrolling each half takes, in hundredths of the viewport height. */
+export const ENTRY = 150;
+export const TRACK = 720;
+
+/** Entry: opening to glass brain. */
 export function buildEntry() {
-  const tl = gsap.timeline({ paused: true, defaults: { ease: "none" } });
+  const tl = gsap.timeline({ defaults: { ease: "none" } });
   // Starts at full speed on purpose. An ease-in here would read as lag.
-  tl.to(rig, { dolly: 1, duration: 1.55, ease: "power1.out" }, 0)
-    .to(rig, { iris: 1, duration: 1.3, ease: "power2.inOut" }, 1.0)
-    .to(rig, { crack: 1, duration: 0.75, ease: "power2.out" }, 2.1)
-    .to(rig, { shatter: 1, duration: 1.9, ease: "power1.in" }, 2.7)
-    .to(rig, { arrive: 1, duration: 1.7, ease: "power2.out" }, 2.75)
-    .fromTo(rig, { ez: 4 }, { ez: -1.9, duration: 1.95, ease: "power2.inOut" }, 2.75);
+  tl.fromTo(rig, { dolly: 0 }, { dolly: 1, duration: 1.55, ease: "power1.out" }, 0)
+    .fromTo(rig, { iris: 0 }, { iris: 1, duration: 1.3, ease: "power2.inOut" }, 1.0)
+    .fromTo(rig, { crack: 0 }, { crack: 1, duration: 0.75, ease: "power2.out" }, 2.1)
+    .fromTo(rig, { shatter: 0 }, { shatter: 1, duration: 1.9, ease: "power1.in" }, 2.7)
+    .fromTo(rig, { arrive: 0 }, { arrive: 1, duration: 1.7, ease: "power2.out" }, 2.75)
+    .fromTo(rig, { z: 4 }, { z: -1.9, duration: 1.95, ease: "power2.inOut" }, 2.75);
   return tl;
 }
 
-/** Track positions, 0 to 1, where each stop is centred. Filled in by buildTrack. */
+/** Where each stop is centred, and the stretch that counts as being there. 0 to 1 over the whole journey. */
 export const marks: number[] = [];
+export const zones: [number, number][] = [];
 
 /** Everything after the brain is revealed. Scrubbed by scroll. */
 export function buildTrack() {
-  const tl = gsap.timeline({ paused: true, defaults: { ease: "none" } });
+  const tl = gsap.timeline({ defaults: { ease: "none" } });
   const look = (o: Partial<typeof rig>, duration: number, at: number | string, ease = "sine.inOut") =>
     tl.to(rig, { ...o, duration, ease }, at);
 
@@ -33,6 +35,7 @@ export function buildTrack() {
   tl.to(rig, { split: 1, duration: 1.7, ease: "power2.inOut" }, 3.5);
   tl.fromTo(rig, { x: 0, y: 0, z: -1.9, lx: 0, ly: 0, lz: BRAIN.z }, { z: -0.7, duration: 2.6, ease: "sine.inOut", immediateRender: false }, 0);
   const raw = [2.7];
+  const spans: [number, number][] = [[0.9, 3.6]];
   look({ z: -13.2, lz: -22 }, 3.4, 3.7, "power1.in");
 
   let t = 7.1;
@@ -42,6 +45,7 @@ export function buildTrack() {
     look({ x: -s.side * 1.0, z: near, lx: s.side * 6.2, ly: -0.55, lz: s.z - 0.5 }, 3, t);
     t += 3;
     raw.push(t + 0.7);
+    spans.push([t - 0.8, t + 1.9]);
     // Linger. Scrolling here barely moves you, which is the point.
     look({ z: near - 0.7, lx: s.side * 6.2, lz: s.z - 0.35 }, 1.5, t, "none");
     t += 1.5;
@@ -52,7 +56,21 @@ export function buildTrack() {
   tl.fromTo(rig, { exit: 0 }, { exit: 1, duration: 1.8, ease: "power2.in" }, t);
   t += 1.8;
   raw.push(t);
+  spans.push([t - 0.5, 99]);
   tl.to({}, { duration: 0.4 });
-  marks.splice(0, marks.length, ...raw.map((r) => r / tl.duration()));
+  const at = (v: number) => (ENTRY + (Math.min(v, tl.duration()) / tl.duration()) * TRACK) / (ENTRY + TRACK);
+  marks.splice(0, marks.length, ...raw.map(at));
+  zones.splice(0, zones.length, ...spans.map(([a, b]) => [at(a), at(b)] as [number, number]));
   return tl;
+}
+
+/** The whole way in, as one line the scrollbar can hold. */
+export function buildJourney() {
+  const entry = buildEntry(), track = buildTrack();
+  entry.duration(ENTRY);
+  track.duration(TRACK);
+  const all = gsap.timeline({ paused: true });
+  all.add(entry, 0).add(track, ENTRY);
+  all.progress(1e-5); // settles every starting value
+  return all;
 }

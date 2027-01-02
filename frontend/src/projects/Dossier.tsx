@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { bySlug, PROJECTS } from "@/data/projects";
+import Mark from "@/components/Mark";
 import { prefersStill } from "@/lib/capabilities";
 import "./dossier.css";
 
@@ -40,18 +41,25 @@ export default function Dossier({ over = false }: { over?: boolean }) {
 
   return (
     <div ref={box} className="dossier" data-over={over || undefined} {...(over ? { role: "dialog", "aria-modal": true, "aria-labelledby": "dossier-h" } : {})}>
-      <div className="dossier-bar">
-        {over ? <button onClick={() => go(-1)}>Back to the journey</button> : <Link to="/portfolio#work">All work</Link>}
-        <nav aria-label={`${p.name} links`}>
-          <a href={p.repo} {...out}>GitHub</a>
-          {p.live && <a href={p.live.href} {...out}>Live demo</a>}
-        </nav>
-      </div>
+      {over && (
+        <div className="dossier-bar">
+          <button onClick={() => go(-1)}>Back to the journey</button>
+          <nav aria-label={`${p.name} links`}>
+            {p.live && <a href={p.live.href} {...out}>Live demo</a>}
+            <a href={p.repo} {...out}>GitHub</a>
+          </nav>
+        </div>
+      )}
 
       <header className="dossier-head">
+        <div className="dossier-id"><Mark slug={p.slug} /><h1 ref={head} id="dossier-h" tabIndex={-1}>{p.name}</h1></div>
         <p className="dossier-kind">{p.kind}</p>
-        <h1 ref={head} id="dossier-h" tabIndex={-1}>{p.name}</h1>
         <p className="dossier-hook">{p.hook}</p>
+        <p className="actions">
+          {p.live && <a className="solid" href={p.live.href} {...out}>Open the live demo</a>}
+          <a className={p.live ? undefined : "solid"} href={p.repo} {...out}>Read the code on GitHub</a>
+          {!p.live && <span>No live demo. It runs on your own machine.</span>}
+        </p>
       </header>
       <figure className="dossier-lead">
         {p.video

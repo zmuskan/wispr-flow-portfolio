@@ -17,7 +17,9 @@
     "e2e": "node e2e/run.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/besley": "^6.0.2",
     "@fontsource-variable/bodoni-moda": "^6.0.2",
+    "@fontsource-variable/dm-sans": "^6.0.2",
     "@fontsource-variable/instrument-sans": "^6.0.1",
     "@fontsource/im-fell-english": "^6.0.0",
     "@react-three/drei": "^10.7.9",

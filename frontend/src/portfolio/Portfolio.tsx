@@ -1,53 +1,48 @@
 import { Link } from "react-router-dom";
 import { CAPABILITIES, CERTIFICATES, EDUCATION, EXPERIENCE, HACKATHONS, LIFE, LINKS, SKILLS } from "@/data/profile";
+import Mark from "@/components/Mark";
 import { EXPERIMENTS, PROJECTS } from "@/data/projects";
 import "./portfolio.css";
 
 const out = { target: "_blank", rel: "noreferrer" };
 
 export default function Portfolio({ embedded = false }: { embedded?: boolean }) {
+  const H = embedded ? "h2" : "h1";
   return (
     <div className="folio" id="portfolio">
-      <header className="folio-bar">
-        <Link to="/" className="folio-name" onClick={() => embedded && window.scrollTo({ top: 0 })}>Zaiba Muskan</Link>
-        <nav aria-label="Portfolio">
-          <a href="#work">Work</a>
-          <a href="#practice">Practice</a>
-          <a href="#background">Background</a>
-          <a href="#contact">Contact</a>
-          <a href={LINKS.resume} {...out}>Résumé</a>
-          <a href={LINKS.github} {...out}>GitHub</a>
-        </nav>
-      </header>
-
-      <section className="about" aria-labelledby="about-h">
-        {embedded
-          ? <h2 id="about-h">I trained as a chemical engineer. Now I build AI systems that have to show their working.</h2>
-          : <h1 id="about-h">I trained as a chemical engineer. Now I build AI systems that have to show their working.</h1>}
+      <section id="about" className="about" tabIndex={-1} aria-labelledby="about-h">
+        <H id="about-h">I trained as a chemical engineer. Now I build AI that has to <em>show its working.</em></H>
         <div className="about-text">
-          <p>In a reactor, whatever goes in must come out somewhere, and if the numbers don’t balance you go looking for the leak. I have yet to find a better introduction to language models.</p>
-          <p>I work on retrieval, ranking, recommendation and agents, and on the backend that keeps them honest. My projects share one stubborn habit: the model may suggest, but something I can test decides. Where the evidence runs out, they say so.</p>
-          <p>I’m Zaiba Muskan, in Bengaluru, and I’m looking for applied AI and machine learning engineering work.</p>
+          <p>In a reactor, whatever goes in must come out somewhere. If the numbers don’t add up, you go looking for the leak. I have yet to find a better introduction to language models.</p>
+          <p>I’m Zaiba Muskan, a developer in Bengaluru. I build search, recommenders and agents, plus the backends that keep them honest. My projects share one stubborn rule: the model can suggest, but code I can test decides.</p>
+          <p>I’m looking for Applied AI, machine learning and software engineering roles.</p>
+          <p className="actions">
+            <a className="solid" href={LINKS.resume} {...out}>Read my résumé</a>
+            <a href={LINKS.github} {...out}>GitHub</a>
+            <a href={LINKS.linkedin} {...out}>LinkedIn</a>
+            <a href={`mailto:${LINKS.email}`}>Email me</a>
+          </p>
         </div>
         <img className="about-eye" src="/media/portrait/eye.webp" alt="Close view of my eye in amber light" loading="lazy" />
       </section>
 
-      <section id="work" aria-labelledby="work-h">
+      <section id="work" tabIndex={-1} aria-labelledby="work-h">
         <h2 id="work-h" className="section-h">Four things I built properly</h2>
         {PROJECTS.map((p) => (
-          <article key={p.slug} className="feature" data-side={p.side}>
+          <article key={p.slug} className="feature" data-side={p.side} data-slug={p.slug}>
             <Link to={`/projects/${p.slug}`} className="feature-shot" tabIndex={-1} aria-hidden="true">
               <img src={p.shots[0].src} alt="" loading="lazy" />
             </Link>
             <div className="feature-text">
-              <h3><Link to={`/projects/${p.slug}`}>{p.name}</Link></h3>
+              <header><Mark slug={p.slug} /><h3><Link to={`/projects/${p.slug}`}>{p.name}</Link></h3></header>
               <p className="feature-kind">{p.kind}</p>
-              <p>{p.hook}</p>
+              <p>{p.matters}</p>
               <p className="feature-proof"><strong>{p.results[0].figure}</strong> {p.results[0].label}</p>
-              <p className="feature-links">
-                <Link to={`/projects/${p.slug}`}>Architecture and evidence<span className="sr"> for {p.name}</span></Link>
-                <a href={p.repo} {...out}>Code<span className="sr"> for {p.name}</span></a>
-                {p.live && <a href={p.live.href} {...out}>Live<span className="sr"> site for {p.name}</span></a>}
+              <p className="feature-stack">{p.stack.flatMap((g) => g.items.slice(0, 2)).slice(0, 6).join(", ")}</p>
+              <p className="actions">
+                <Link className="solid" to={`/projects/${p.slug}`}>How it works<span className="sr">: {p.name}</span></Link>
+                {p.live && <a href={p.live.href} {...out}>Live demo<span className="sr"> of {p.name}</span></a>}
+                <a href={p.repo} {...out}>GitHub<span className="sr"> repository for {p.name}</span></a>
               </p>
             </div>
           </article>
@@ -81,7 +76,7 @@ export default function Portfolio({ embedded = false }: { embedded?: boolean }) 
       </section>
 
       <section className="split" aria-labelledby="skills-h">
-        <h2 id="skills-h" className="section-h">Tools I’ve actually used</h2>
+        <h2 id="skills-h" className="section-h">Tools I actually use</h2>
         <dl className="rows">
           {SKILLS.map((s) => <div key={s.group}><dt>{s.group}</dt><dd>{s.items}</dd></div>)}
         </dl>
@@ -126,8 +121,8 @@ export default function Portfolio({ embedded = false }: { embedded?: boolean }) 
         </div>
       </section>
 
-      <footer id="contact" className="contact">
-        <h2>If you have a system that needs to be right, or at least to know when it isn’t, write to me.</h2>
+      <footer id="contact" className="contact" tabIndex={-1}>
+        <h2>Have something that needs to be right? Or at least to know when it’s wrong? Write to me.</h2>
         <p className="contact-mail"><a href={`mailto:${LINKS.email}`}>{LINKS.email}</a></p>
         <p className="contact-links">
           <a href={LINKS.resume} {...out}>Résumé (PDF)</a>

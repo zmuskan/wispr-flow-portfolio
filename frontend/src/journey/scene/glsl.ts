@@ -11,6 +11,8 @@ export const COMMON = /* glsl */ `
   const vec3 EMBER= vec3(.62,.17,.028);
   const vec3 AMBER= vec3(1.,.42,.095);
   const vec3 FIRE = vec3(1.,.66,.3);
+  const vec3 COPPER=vec3(.56,.2,.07);
+  const vec3 CHAMP= vec3(1.,.69,.39);
   const vec3 IVORY= vec3(1.,.87,.68);
 
   /* The studio the glass is standing in: a tall softbox, a strip, embers below. */

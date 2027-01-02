@@ -18,8 +18,10 @@ function labels(root: THREE.Object3D, camera: THREE.Camera, size: { width: numbe
     const el = document.getElementById(`layer-${i}`);
     if (!el) return;
     const right = i % 2 === 0, w = el.offsetWidth;
-    spot.set(right ? 1.66 : -1.66, layerShift(i, rig.split) + [0.5, 0.36, 0.18, -0.02, -0.2, -0.42][i], 0);
-    root.localToWorld(spot).project(camera);
+    spot.set(0, layerShift(i, rig.split) + [0.5, 0.36, 0.18, -0.02, -0.2, -0.42][i], 0);
+    root.localToWorld(spot);
+    spot.x += (right ? 0.9 : -0.9) * root.scale.x;
+    spot.project(camera);
     const gap = narrow ? 0 : size.width * 0.055 + 14;
     let x = (spot.x * 0.5 + 0.5) * size.width + (right ? gap : -gap - w);
     x = Math.min(size.width - w - (narrow ? 16 : 60), Math.max(narrow ? 16 : 24, x));
@@ -61,17 +63,19 @@ function glassMaterial(back: boolean, shared: Record<string, THREE.IUniform>) {
         vec3 refr=studio(refract(-V,N,.74)), refl=studio(reflect(-V,N));
         vec3 c=vec3(0.);
         ${back ? /* glsl */ `
-        c += AMBER*pow(fold,4.)*(1.-cut)*.1*breath + EMBER*fres*.02 + refr*.006;
+        c += CHAMP*pow(fold,4.)*(1.-cut)*.09*breath + EMBER*fres*.02 + refr*.006;
         float a=.06;` : /* glsl */ `
-        c += refr*vec3(.05,.03,.018)*(.2+.8*nv)*(1.-.86*flat_);
-        c += refl*vec3(1.,.9,.78)*(.05+.7*fres)*(1.-.9*flat_);
-        c += mix(EMBER,FIRE,fres)*pow(fres,1.6)*.26*(1.-.85*flat_);
+        c += refr*vec3(.085,.046,.02)*(.2+.8*nv)*(1.-.8*flat_);
+        c += refl*vec3(1.,.72,.4)*(.07+.8*fres)*(1.-.88*flat_);
+        c += mix(AMBER,CHAMP,fres)*pow(fres,1.5)*.6*(1.-.8*flat_);
+        /* A faint drift of champagne and copper through the body of the glass, like colour pulled by hand. */
+        float pull=fbm(vec2(vP.x*1.7+vP.z*1.3, vP.y*2.2+uTime*.03)); c += mix(EMBER,FIRE,smoothstep(.3,.65,pull))*.075*(1.-cut)*(.4+.6*nv);
         float vein=pow(fold,5.)*(1.-cut);
         float low=smoothstep(1.3,-1.1,vP.y);
-        c += EMBER*pool*.05*breath*low + mix(AMBER,FIRE,vein)*vein*(.5*breath+.95*travel)*(.3+.7*low)*(.85+uHeat*.3);
-        c += mix(EMBER,FIRE,cut*cut)*pow(cut,7.)*(.3+uHeat*.5);
-        c += EMBER*smoothstep(.1,.4,cut)*.012;
-        float a=.34+.4*fres-.22*flat_;`}
+        c += AMBER*pool*.09*breath*low + mix(FIRE,IVORY,vein*.6)*vein*(.75*breath+1.2*travel)*(.3+.7*low)*(.85+uHeat*.3);
+        c += mix(AMBER,CHAMP,cut*cut)*pow(cut,7.)*(.4+uHeat*.6);
+        c += CHAMP*smoothstep(.1,.4,cut)*.014;
+        float a=.3+.45*fres-.1*flat_;`}
         c = 1.-exp(-c*1.15);
         /* Dissolve what is about to touch the lens. */
         float d=length(vP-cameraPosition), near=smoothstep(.35,1.9,d);
@@ -158,14 +162,38 @@ export default function Brain({ tier }: { tier: Tier }) {
         vec3 c=studio(reflect(-V,N))*vec3(.75,.47,.22)*.9+vec3(.05,.022,.007); c*=.45+.75*tick;
         float d=length(vP-cameraPosition); gl_FragColor=vec4(c,uShow*(.25+.75*uSplit)*smoothstep(.4,1.4,d)); ${OUTPUT} }`,
   }), [shared]);
+  // Gold leaf, shaken loose when the layers part.
+  const leaf = useMemo(() => {
+    const n = tier === "low" ? 60 : 150, g = new THREE.InstancedBufferGeometry();
+    const base = new THREE.PlaneGeometry(1, 1);
+    g.index = base.index;
+    g.setAttribute("position", base.attributes.position);
+    const a = new Float32Array(n * 4);
+    for (let i = 0; i < a.length; i++) a[i] = Math.random();
+    g.setAttribute("aS", new THREE.InstancedBufferAttribute(a, 4));
+    g.instanceCount = n;
+    return g;
+  }, [tier]);
+  const leafMat = useMemo(() => new THREE.ShaderMaterial({
+    uniforms: shared, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    vertexShader: `attribute vec4 aS; uniform float uTime,uSplit; varying vec2 vU; varying vec3 vN,vV; varying float vD;
+      void main(){ vU=position.xy; float t=uTime*(.25+aS.w*.5)+aS.x*40.; float c=cos(t),s=sin(t); mat3 R=mat3(c,0.,-s,0.,1.,0.,s,0.,c)*mat3(1.,0.,0.,0.,cos(t*.7),sin(t*.7),0.,-sin(t*.7),cos(t*.7));
+        float a=aS.x*6.283+uTime*.03, r=(.5+aS.y*1.3)*(.5+.7*uSplit); vec3 o=vec3(cos(a)*r, (fract(aS.z-uTime*.012)-.5)*2.9, sin(a)*r);
+        vec4 mv=modelViewMatrix*vec4(o+R*position*(.012+.03*aS.w*aS.w),1.); vN=normalize(normalMatrix*(R*vec3(0.,0.,1.))); vV=-normalize(mv.xyz); vD=-mv.z; gl_Position=projectionMatrix*mv; }`,
+    fragmentShader: `varying vec2 vU; varying vec3 vN,vV; varying float vD; uniform float uShow,uSplit; ${COMMON}
+      void main(){ float edge=.42+.1*vnoise(vU*9.+vN.xy*3.); if(length(vU)>edge) discard; float g=pow(abs(dot(normalize(vN),normalize(vV+vec3(-.5,.7,.3)))),7.);
+        gl_FragColor=vec4(mix(AMBER*.12,CHAMP*1.5,g)*uShow*smoothstep(.02,.5,uSplit)*smoothstep(.5,1.6,vD),1.); ${OUTPUT} }`,
+  }), [shared]);
+  useEffect(() => () => { leaf.dispose(); leafMat.dispose(); }, [leaf, leafMat]);
   const haze = useMemo(() => new THREE.ShaderMaterial({
     uniforms: shared, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
     vertexShader: `varying vec2 vU; void main(){ vU=uv-.5; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
     fragmentShader: `varying vec2 vU; uniform float uTime,uShow,uSplit; ${COMMON}
       void main(){ float r=length(vU*vec2(1.,1.15)); float h=fbm(vU*4.+uTime*vec2(.03,-.02));
         float shaft=smoothstep(.16,.0,abs(vU.x+.16+vU.y*.5))*smoothstep(-.5,.5,vU.y);
-        vec3 c=vec3(.07,.024,.006)*pow(max(0.,1.-r*2.1),2.6)*(.35+1.1*h)+vec3(.045,.02,.007)*shaft*h*smoothstep(.5,.2,r);
-        gl_FragColor=vec4(c*uShow,1.); ${OUTPUT} }`,
+        float rays=pow(.5+.5*sin(atan(vU.y-.32,vU.x)*23.+fbm(vU*3.+uTime*.02)*5.),3.)*smoothstep(.62,.0,length(vU-vec2(0.,.32)))*.5;
+        vec3 c=mix(vec3(.075,.024,.006),vec3(.12,.055,.02),h)*pow(max(0.,1.-r*2.),2.2)*(.35+1.1*h)+vec3(.075,.04,.018)*(shaft*h+rays*h)*smoothstep(.5,.2,r);
+        gl_FragColor=vec4(c*uShow*(1.-smoothstep(.6,.72,uSplit)),1.); ${OUTPUT} }`,
   }), [shared]);
 
   useFrame(({ camera, size }, dt) => {
@@ -211,6 +239,7 @@ export default function Brain({ tier }: { tier: Tier }) {
       {[0, 1, 2, 3, 4, 5].map((i) => (
         <mesh key={i} ref={(m) => { if (m) hoops.current[i] = m; }} geometry={hoop} material={brass} rotation-x={Math.PI / 2} />
       ))}
+      <mesh geometry={leaf} material={leafMat} renderOrder={4} frustumCulled={false} />
       <mesh ref={glow} material={haze} renderOrder={0} frustumCulled={false}><planeGeometry args={[9, 7]} /></mesh>
     </group>
   );

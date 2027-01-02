@@ -1,7 +1,8 @@
 import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
+import Mark from "@/components/Mark";
 import { bySlug, type Slug } from "@/data/projects";
-import { LAYERS, LINKS } from "@/data/profile";
+import { LAYERS } from "@/data/profile";
 import { STOPS } from "./layout";
 import { useUI } from "./state";
 import WorldPanel from "./WorldPanel";
@@ -27,18 +28,13 @@ export default function Overlay({ onEnter, onLeave, onGo }: Props) {
 
   return (
     <div className="overlay">
-      <header className="topbar">
-        <Link to="/portfolio" className="skip">Skip to the work</Link>
-        <nav aria-label="Shortcuts">
-          <a href={LINKS.resume} target="_blank" rel="noreferrer">Résumé</a>
-          <a href={LINKS.github} target="_blank" rel="noreferrer">GitHub</a>
-        </nav>
-      </header>
-
       <div className="opening" aria-hidden={ui.phase !== "idle"}>
-        <h1 className="name" aria-label="Zaiba Muskan"><span>Zaiba</span><span>Muskan</span></h1>
+        <h1 className="sr">Zaiba Muskan, developer</h1>
+        <p className="role">Developer</p>
+        <p className="role-detail">Applied AI <i>·</i> Intelligent Systems <i>·</i> Creative Engineering</p>
         <p className="creed">Somewhere between curiosity and chaos.</p>
-        <p className="cue">Scroll to enter <span aria-hidden="true">↓</span></p>
+        <p className="cue"><span aria-hidden="true" />Scroll to enter</p>
+        <a className="hurry" href="/portfolio#work" onClick={(e) => { e.preventDefault(); document.getElementById("work")?.scrollIntoView(); }}>Hiring, and short on time? <b>Go straight to the work</b></a>
       </div>
 
       <ol className="layers" data-on={ui.labels || undefined} aria-label="Layers of the mind">
@@ -50,18 +46,19 @@ export default function Overlay({ onEnter, onLeave, onGo }: Props) {
         ))}
       </ol>
 
-      {project && !inside && ui.phase === "open" && (
+      {project && !inside && (
         <section key={project.slug} className="plaque" data-side={project.side} aria-label={project.name}>
-          <p className="plaque-world">{project.world}</p>
-          <h2>{project.name}</h2>
+          <header><Mark slug={project.slug} /><h2>{project.name}</h2></header>
+          <p className="plaque-kind">{project.kind}</p>
           <p className="plaque-hook">{project.hook}</p>
           <p className="plaque-actions">
             <button ref={enterBtn} className="enter" onClick={() => onEnter(project.slug)}>{project.enter}</button>
             <Link to={`/projects/${project.slug}`} state={{ over: true }}>Read the engineering</Link>
           </p>
+          <p className="plaque-play">{project.play}</p>
         </section>
       )}
-      {stop?.id === "way-out" && ui.phase === "open" && (
+      {stop?.id === "way-out" && (
         <section className="wayout" aria-label="The way out">
           <h2>That was the scenic route.</h2>
           <p>The evidence is just below.</p>

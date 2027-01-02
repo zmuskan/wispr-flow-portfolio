@@ -1,0 +1,3 @@
+.mark { display: inline-block; flex: none; height: var(--mark, 4.5rem); width: auto; }
+.mark-nivaas { border-radius: 50% 50% 4px 4px / 42% 42% 4px 4px; }
+.mark-specora { width: var(--mark, 4.5rem); display: grid; place-items: center; border-radius: 24%; background: linear-gradient(150deg, #f0b27c, #a4592c 62%, #7d3d1b); color: #fff3e0; font: 800 calc(var(--mark, 4.5rem) * 0.56) / 1 "DM Sans Variable", "DM Sans", var(--text); }

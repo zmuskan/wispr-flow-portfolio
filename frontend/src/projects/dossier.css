@@ -1,4 +1,4 @@
-.dossier { background: var(--ink); min-height: 100svh; }
+.dossier { background: radial-gradient(60rem 42rem at 85% 0, #4a2510, transparent 72%) no-repeat, var(--ink); min-height: 100svh; }
 .dossier[data-over] { position: fixed; inset: 0; z-index: 20; overflow-y: auto; overscroll-behavior: contain; animation: rise 0.55s cubic-bezier(0.2, 0.7, 0.2, 1); }
 @keyframes rise { from { opacity: 0; transform: translateY(3rem); } }
 .dossier > :not(.dossier-bar) { max-width: 78rem; margin-inline: auto; padding-inline: var(--gutter); }
@@ -7,10 +7,13 @@
 .dossier-bar nav { display: flex; gap: 1.6rem; }
 .dossier-bar button { text-decoration: underline; text-decoration-color: var(--copper); text-underline-offset: 0.22em; }
 .dossier-bar button:hover { color: var(--fire); }
-.dossier-head { padding-top: clamp(3rem, 8vw, 7rem); }
-.dossier-head h1 { font-size: clamp(3.6rem, 13vw, 11rem); line-height: 0.92; outline: none; }
-.dossier-kind { font-family: var(--label); font-style: italic; color: var(--amber); font-size: 1.3rem; }
-.dossier-hook { font-family: var(--display); font-size: clamp(1.35rem, 2.5vw, 2.1rem); line-height: 1.32; max-width: 32ch; margin-top: 1.6rem; }
+.dossier-head { padding-top: clamp(6rem, 11vw, 9rem); }
+[data-over] .dossier-head { padding-top: clamp(2.5rem, 6vw, 5rem); }
+.dossier-id { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem clamp(1rem, 2.5vw, 2.4rem); --mark: clamp(5rem, 11vw, 9.5rem); }
+.dossier-head .actions span { color: var(--ash); }
+.dossier-head h1 { font-size: clamp(3.3rem, 11vw, 9.5rem); line-height: 0.92; outline: none; }
+.dossier-kind { font-family: var(--label); font-style: italic; color: var(--fire); font-size: 1.45rem; margin-top: 1.4rem; }
+.dossier-hook { font-family: var(--display); font-size: clamp(1.35rem, 2.5vw, 2.1rem); line-height: 1.32; max-width: 32ch; margin-top: 1rem; }
 .dossier-lead { margin-top: 3rem !important; }
 .dossier-lead img, .dossier-lead video { width: 100%; border-radius: 3px; }
 .dossier figcaption { color: var(--ash); font-size: 0.94rem; margin-top: 0.7rem; }
@@ -28,7 +31,7 @@
 .flow-note { margin-top: 2.2rem; color: var(--ash); max-width: 44rem; }
 .decisions > div { display: grid; grid-template-columns: 2fr 3fr; gap: 0.5rem 3rem; padding: 1.3rem 0; border-top: 1px solid var(--line); }
 .decisions dt { font-family: var(--display); font-size: 1.35rem; line-height: 1.25; }
-.results { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 2.2rem; }
+.results { display: grid; grid-template-columns: repeat(auto-fit, minmax(15.5rem, 1fr)); gap: 2.2rem; }
 .results > div { display: flex; flex-direction: column; }
 .results .figure { order: -1; font-family: var(--display); font-size: clamp(2.2rem, 3.8vw, 3.3rem); line-height: 1.1; color: var(--fire); white-space: nowrap; }
 .results .note { color: var(--ash); font-size: 0.92rem; margin-top: 0.35rem; }

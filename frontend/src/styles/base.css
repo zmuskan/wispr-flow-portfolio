@@ -2,11 +2,12 @@
   --ink: #0b0706;
   --char: #130d0a;
   --umber: #24160e;
-  --copper: #b0713f;
+  --copper: #c07a48;
   --amber: #e59335;
   --fire: #ffb964;
-  --gold: #bd9a63;
-  --ivory: #f4e8d3;
+  --gold: #c9a368;
+  --ivory: #f7ecd9;
+  --champagne: #ecd3aa;
   --ash: #b9a78e;
   --line: rgb(189 154 99 / 0.26);
   --display: "Bodoni Moda Variable", "Bodoni 72", Didot, Georgia, serif;
@@ -29,3 +30,7 @@ img, video { display: block; max-width: 100%; height: auto; }
 :focus-visible { outline: 2px solid var(--fire); outline-offset: 5px; border-radius: 2px; }
 ::selection { background: var(--amber); color: var(--ink); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* who I am, on both versions of the front page */
+.role { bottom: clamp(9.4rem, 23vh, 13rem); font-family: var(--display); font-weight: 480; font-size: clamp(1.7rem, 3.5vw, 3.4rem); line-height: 1; text-transform: uppercase; letter-spacing: 0.3em; text-indent: 0.3em; color: var(--ivory); text-shadow: 0 0 1.6rem rgb(10 6 4 / 0.9), 0 0 0.5rem rgb(10 6 4 / 0.7); }
+.role-detail { bottom: clamp(7.5rem, 18.6vh, 10.5rem); font-size: clamp(0.92rem, 1.15vw, 1.1rem); color: var(--champagne); text-shadow: 0 0 0.8rem #0a0604, 0 0 0.3rem #0a0604; }
+.role-detail i { color: var(--amber); font-style: normal; margin: 0 0.35em; }

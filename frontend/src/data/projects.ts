@@ -9,6 +9,10 @@ export interface Project {
   kind: string;
   hook: string;
   enter: string;
+  /** what there is to do once you are in */
+  play: string;
+  /** what it does and why the engineering matters, for someone skimming */
+  matters: string;
   problem: string[];
   solution: string[];
   flow: { step: string; detail: string; aside?: string }[];
@@ -35,9 +39,11 @@ export const PROJECTS: Project[] = [
     numeral: "I",
     side: "left",
     world: "The City",
-    kind: "Locality intelligence for Bengaluru renters",
-    hook: "Everyone in Bengaluru has an opinion about where you should live. This one shows its arithmetic.",
+    kind: "Finds the Bengaluru neighbourhood that fits you",
+    hook: "Everyone in this city has an opinion about where you should live. NIVAAS has a formula, and shows you the sums.",
     enter: "Walk into the city",
+    play: "Pick any neighbourhood and see its rent.",
+    matters: "It ranks the city’s localities by rent, fit and budget, then opens every score into its parts. Ask NivBot a question and each number in the reply comes with a source. No language model required.",
     problem: [
       "Listing sites answer “which flat?”. They rarely answer “which neighbourhood, and why?”, and when one does rank areas it seldom shows how.",
       "So people choose a part of the city from a friend’s certainty, a map, and eleven open tabs.",
@@ -94,9 +100,11 @@ export const PROJECTS: Project[] = [
     numeral: "II",
     side: "right",
     world: "The Knowledge World",
-    kind: "Evidence-grounded product research engine",
-    hook: "“Studio-grade brightness,” says the listing. 470 lumens, says the same listing, further down.",
-    enter: "Hold it up to the light",
+    kind: "Checks a product page against what you actually need",
+    hook: "The listing says “studio-grade brightness”. Further down, it also says 470 lumens. ANSME reads further down.",
+    enter: "Question the lamp",
+    play: "Choose a requirement and watch it find the proof, or not.",
+    matters: "Paste a product page and what you need. It answers worth it, consider or skip, with the quote that settled each point. If the page doesn’t say, neither does ANSME.",
     problem: [
       "Product pages are incomplete, inconsistent and written to persuade. A star rating can’t tell you whether a thing suits you, and a missing field isn’t the same as a bad one.",
       "The first version had the usual sins: confidence unrelated to evidence, keyword matching that missed the word “not”, and sentiment inferred from stars. Version 2.0 is the correction.",
@@ -153,9 +161,11 @@ export const PROJECTS: Project[] = [
     numeral: "III",
     side: "left",
     world: "The Product World",
-    kind: "Conversational smartphone shopping assistant",
-    hook: "Five hundred phones walk into a room. You say four things. Thirty-six are still standing.",
-    enter: "Interview the phones",
+    kind: "A phone-shopping assistant that won’t bend your rules",
+    hook: "500 phones walk into a room. You say four things. 36 are still standing.",
+    enter: "Meet the phones",
+    play: "Add a requirement and watch them sit down.",
+    matters: "You talk, it shops. A local Llama 3.2 turns your sentence into requirements, and plain Python enforces them, so a lovely battery can’t sneak a phone past your budget.",
     problem: [
       "People don’t shop in filters. They say “5G, under twenty-five thousand, good battery”, then change their mind twice.",
       "A language model is happy to follow along. It’s also happy to recommend a phone that breaks the one rule you cared about.",
@@ -196,8 +206,8 @@ export const PROJECTS: Project[] = [
       "Not deployed. It runs locally, next to its model.",
     ],
     shots: [
-      shot("specora-chat", "Specora catalogue with the Shoppie assistant receiving a request", "Shoppie, mid-interview. The screenshots carry the earlier name, ShopCircle."),
       shot("specora-filters", "Specora showing how each requirement reduced 500 phones to 36", "The funnel, shown instead of implied."),
+      shot("specora-chat", "Specora catalogue with the Shoppie assistant receiving a request", "Shoppie, mid-interview. The screenshots carry the earlier name, ShopCircle."),
       shot("specora-compare", "Side by side comparison table of two phones", "“Not listed” never pretends to be “no”."),
       shot("specora-catalogue", "Catalogue of phones with prices and specifications", "All five hundred, before you said anything."),
     ],
@@ -212,6 +222,8 @@ export const PROJECTS: Project[] = [
     kind: "A 3D Indian city that grows when you stop procrastinating",
     hook: "In Hindi, kal means tomorrow. It also means yesterday. This explains a great deal.",
     enter: "Do it now. Or kal.",
+    play: "Light a lamp, or press the other button. We know you will.",
+    matters: "Tell Zoya what you’re avoiding. She gives you one small task, you go and do it, and the city grows a little. The AI can talk, but it can’t touch the rules or your data.",
     problem: [
       "People who procrastinate rarely lack a list. They lack a first step small enough to take now.",
       "Most productivity tools ask for planning first, then punish the days you miss.",

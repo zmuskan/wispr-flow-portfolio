@@ -5,15 +5,12 @@ import Dossier from "./projects/Dossier";
 import Portfolio from "./portfolio/Portfolio";
 import StillHero from "./portfolio/StillHero";
 import { bySlug } from "./data/projects";
-import { useUI } from "./journey/state";
+import SiteNav from "./components/SiteNav";
 
 const Journey = lazy(() => import("./journey/Journey"));
 
 function Home({ covered }: { covered: boolean }) {
   const [still] = useState(() => prefersStill() || !hasWebGL());
-  const { phase, world } = useUI();
-  // Out of reach of the keyboard until you have arrived, so focus can't wander off behind the eye.
-  const away = covered || (!still && (phase !== "open" || world !== null));
   return (
     <main>
       {still ? <StillHero /> : (
@@ -21,7 +18,7 @@ function Home({ covered }: { covered: boolean }) {
           <Journey covered={covered} />
         </Suspense>
       )}
-      <div inert={away}><Portfolio embedded /></div>
+      <div inert={covered}><Portfolio embedded /></div>
     </main>
   );
 }
@@ -46,6 +43,7 @@ export default function App() {
   return (
     <>
       {!over && <Title />}
+      {!over && <SiteNav />}
       <Routes location={over ? "/" : location}>
         <Route path="/" element={<Home covered={!!over} />} />
         <Route path="/portfolio" element={<main><Portfolio /></main>} />

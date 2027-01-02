@@ -31,25 +31,58 @@ const tasks = {
     const p = await open("/?q=low");
     await phase(p, "idle");
     await p.waitForSelector(".cue");
-    ok("opening shows the name and the creed", (await text(p, ".opening")).toLowerCase().includes("somewhere between curiosity and chaos"));
+    const words = (await text(p, ".opening")).toLowerCase();
+    ok("opening says developer and carries the creed", words.includes("developer") && words.includes("somewhere between curiosity and chaos"));
     await p.waitForTimeout(1500);
-    const t = Date.now();
     await p.mouse.move(480, 300);
-    await p.mouse.wheel(0, 40);
+    const t = Date.now();
+    await p.mouse.wheel(0, 100);
     await phase(p, "entering", 4000);
-    ok("the first scroll starts the eye", true, `${Date.now() - t} ms, software rendering`);
+    ok("the first notch of the wheel starts the eye", true, `${Date.now() - t} ms, software rendering`);
     await phase(p, "open");
+    ok("stopping halfway still gets you through", true);
+    // nothing but the wheel, all the way down
+    const seen = [];
+    for (let i = 0; i < 90 && seen.length < 4; i++) {
+      await p.mouse.wheel(0, 100);
+      await p.waitForTimeout(160);
+      const n = await p.evaluate(() => document.querySelector(".plaque h2")?.textContent);
+      if (n && !seen.includes(n)) seen.push(n);
+    }
+    ok("the wheel alone passes all four projects in order", seen.join() === "NIVAAS,ANSME,SPECORA,KAL-KAR", seen.join());
+    let back = "";
+    for (let i = 0; i < 40 && back !== "SPECORA"; i++) {
+      await p.mouse.wheel(0, -100);
+      await p.waitForTimeout(160);
+      back = (await p.evaluate(() => document.querySelector(".plaque h2")?.textContent)) ?? "";
+    }
+    ok("scrolling up goes back a project", back === "SPECORA");
+    await p.mouse.wheel(0, 9000);
+    await p.waitForFunction(() => document.querySelector("#portfolio").getBoundingClientRect().top < 300, null, { timeout: 15000 });
+    ok("the hall leads out to the portfolio", true);
+    await p.locator(".sitenav nav a", { hasText: "Home" }).click();
+    await phase(p, "idle");
+    ok("Home returns to the opening", true);
+    await done("journey", p);
+  },
+  async worlds() {
+    const p = await open("/?q=low");
+    await phase(p, "idle");
+    await p.waitForTimeout(1500);
     for (const [i, name] of [[1, "NIVAAS"], [2, "ANSME"], [3, "SPECORA"], [4, "KAL-KAR"]]) {
-      await p.locator(".stops button").nth(i).click();
+      await p.evaluate((i) => document.querySelectorAll(".stops button")[i].click(), i);
       await p.waitForFunction((n) => document.querySelector(".plaque h2")?.textContent === n, name, { timeout: 30000 });
-      await p.locator(".enter").click();
-      await p.waitForSelector(".world");
+      ok(`${name}: its mark is at the door`, await p.locator(".plaque header").evaluate((h) => h.children.length > 1 && [...h.querySelectorAll("img")].every((m) => m.complete && m.naturalWidth > 0)));
+      await p.waitForTimeout(3500);
+      if (name === "SPECORA") await p.mouse.click(400, 200); // the room itself is a door too
+      else await p.locator(".enter").click();
+      await p.waitForSelector(".world", { timeout: 15000 });
       const before = await text(p, ".readout");
       await p.locator(name === "ANSME" ? ".asks button >> nth=4" : name === "NIVAAS" ? ".controls button >> nth=1" : ".controls button >> nth=0").click();
       await p.waitForFunction((b) => document.querySelector(".readout").innerText !== b, before, { timeout: 5000 });
       ok(`${name}: enter, and the world answers`, true, (await text(p, ".readout")).replace("\n", ": "));
       if (name === "KAL-KAR") {
-        await p.locator(".world-exits a").click();
+        await p.locator(".world-exits a").first().click();
         await p.waitForSelector("[role=dialog]");
         ok("dossier opens over the journey with focus inside", await p.evaluate(() => document.activeElement.closest("[role=dialog]") !== null));
         await p.keyboard.press("Shift+Tab");
@@ -58,52 +91,63 @@ const tasks = {
         await p.waitForSelector("[role=dialog]", { state: "detached" });
         ok("Escape closes it, back inside the same world", await p.locator(".world").isVisible());
       }
-      await p.keyboard.press("Escape");
+      if (name === "ANSME") { await p.mouse.move(700, 200); await p.mouse.wheel(0, 200); } else await p.keyboard.press("Escape");
       await p.waitForSelector(".world", { state: "detached", timeout: 20000 });
+      if (name === "ANSME") ok("scrolling on walks out of a world", true);
     }
-    await p.locator(".stops button").nth(5).click();
-    await p.waitForSelector(".wayout", { timeout: 30000 });
-    await p.mouse.wheel(0, 4000);
-    await p.waitForFunction(() => document.querySelector("#portfolio").getBoundingClientRect().top < 300, null, { timeout: 15000 });
-    ok("the hall leads out to the portfolio", true);
-    await done("journey", p);
+    await done("worlds", p);
   },
   async keyboard() {
     const p = await open("/?q=low");
     await phase(p, "idle");
     await p.waitForTimeout(800);
     await p.keyboard.press("Tab");
-    ok("first Tab lands on the skip link", (await p.evaluate(() => document.activeElement.textContent)) === "Skip to the work");
+    ok("first Tab lands in the main menu", await p.evaluate(() => document.activeElement.closest(".sitenav nav") !== null));
     await p.evaluate(() => document.activeElement.blur());
     await p.keyboard.press("ArrowDown");
     await phase(p, "open");
     ok("arrow key enters the eye", true);
-    await p.waitForTimeout(500);
-    await p.keyboard.press("ArrowUp");
+    await p.waitForTimeout(3000);
+    await p.keyboard.press("ArrowDown");
+    await p.waitForSelector(".plaque", { timeout: 30000 });
+    await p.waitForTimeout(2500);
+    await p.keyboard.press("Enter");
+    await p.waitForSelector(".world");
+    ok("Enter goes into the project", true);
+    await p.keyboard.press("Escape");
+    await p.waitForSelector(".world", { state: "detached", timeout: 20000 });
+    for (let i = 0; i < 3 && (await p.evaluate(() => scrollY)) > 5; i++) { await p.evaluate(() => document.activeElement.blur()); await p.keyboard.press("ArrowUp"); await p.waitForTimeout(4500); }
     await phase(p, "idle");
-    ok("arrow up at the top backs out again", true);
-    await p.locator(".skip").click();
-    await p.waitForSelector(".about");
-    ok("skip link reaches the portfolio", p.url().endsWith("/portfolio"));
+    ok("arrow up comes all the way back", true);
+    for (const [label, id] of [["Projects", "work"], ["About", "about"], ["Contact", "contact"]]) {
+      await p.locator(".sitenav nav a", { hasText: label }).click();
+      await p.waitForFunction((id) => { const r = document.getElementById(id).getBoundingClientRect(); return r.top < innerHeight * 0.75 && r.bottom > 60; }, id, { timeout: 8000 });
+      ok(`menu: ${label}`, true);
+    }
+    ok("menu: Résumé opens the PDF link", /^https?:/.test(await p.locator(".sitenav nav a", { hasText: "Résumé" }).getAttribute("href")));
     await done("keyboard", p);
   },
   async phone() {
     const p = await open("/?q=low", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
     await phase(p, "idle");
-    await p.waitForTimeout(800);
+    await p.waitForTimeout(1200);
     const cdp = await p.context().newCDPSession(p);
-    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 200, y: 600 }] });
-    for (const y of [585, 560, 520]) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: 200, y }] });
-    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    const touch = (type, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: y ? [{ x: 200, y }] : [] });
+    await touch("touchStart", 600);
+    for (const y of [580, 540, 490, 430, 370]) { await touch("touchMove", y); await p.waitForTimeout(30); }
+    await touch("touchEnd");
     await phase(p, "open");
     ok("a swipe up enters the eye", true);
-    await p.locator(".stops button").nth(2).tap();
+    await p.evaluate(() => document.querySelectorAll(".stops button")[2].click());
     await p.waitForSelector(".plaque", { timeout: 30000 });
+    await p.waitForTimeout(2500);
     await p.locator(".enter").tap();
     await p.waitForSelector(".world");
     await p.waitForTimeout(1500);
     const box = await p.locator(".world").boundingBox();
     ok("world panel fits a phone", box.y > 0 && box.y + box.height <= 845 && box.x + box.width <= 391);
+    const nav = await p.locator(".sitenav nav a:visible").evaluateAll((a) => a.map((e) => e.getBoundingClientRect()).every((r) => r.left >= 0 && r.right <= innerWidth));
+    ok("the whole menu fits a phone", nav);
     await done("phone", p);
   },
   async plain() {

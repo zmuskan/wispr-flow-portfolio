@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { LOCALITIES } from "@/data/bengaluru";
+import Mark from "@/components/Mark";
 import { bySlug, type Slug } from "@/data/projects";
 import { FILTERS, REQUIREMENTS } from "@/data/worlds";
 import { setWorlds, useWorlds } from "./state";
@@ -91,12 +92,14 @@ export default function WorldPanel({ slug, onLeave }: { slug: Slug; onLeave: () 
   useEffect(() => head.current?.focus({ preventScroll: true }), []);
   return (
     <section className="world" aria-label={`Inside ${p.name}`}>
-      <h2 ref={head} tabIndex={-1}>{p.name}</h2>
+      <header><Mark slug={slug} /><h2 ref={head} tabIndex={-1}>{p.name}</h2></header>
       <p className="world-kind">{p.kind}</p>
       <Panel />
       <p className="world-exits">
         <Link to={`/projects/${slug}`} state={{ over: true }}>Read the engineering</Link>
         <button onClick={onLeave}>Back to the hall</button>
+        <a href={p.repo} target="_blank" rel="noreferrer">GitHub</a>
+        {p.live && <a href={p.live.href} target="_blank" rel="noreferrer">Live demo</a>}
       </p>
     </section>
   );

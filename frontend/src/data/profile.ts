@@ -6,43 +6,43 @@ export const LINKS = {
 };
 
 export const LAYERS = [
-  { name: "Beyond", line: "Systems people lean on without checking twice, because something already did." },
-  { name: "Intelligence", line: "Retrieval, ranking, grounding. And the nerve to say “unknown”." },
-  { name: "Creation", line: "Four worlds, further in. Mind the clocks." },
+  { name: "Beyond", line: "AI you can trust, because something already double-checked it." },
+  { name: "Intelligence", line: "Finding the right answer, and admitting when there isn’t one." },
+  { name: "Creation", line: "Four worlds, just ahead. Mind the clocks." },
   { name: "Curiosity", line: "Opens one tab to check one thing. It is now 3 a.m." },
-  { name: "Experimentation", line: "Hackathons, prototypes, and a brief haunting." },
-  { name: "Origins", line: "Chemical engineering, Bengaluru. Mass in equals mass out, except with data." },
+  { name: "Experimentation", line: "Hackathons, prototypes, one haunted building." },
+  { name: "Origins", line: "Chemical engineering, Bengaluru. The beakers did not survive." },
 ];
 
 export const CAPABILITIES = [
   {
     title: "Retrieval that can be checked",
-    body: "SQL first where facts live in tables, BM25 where words matter, embeddings where meaning does. Every figure carries its source, and a validator stands between the model and the reader.",
+    body: "SQL for facts, BM25 for words, embeddings for meaning. Every number keeps its source, and a validator reads the answer before you do.",
     proof: "NivBot, RelayOps, Mini RAG Bot",
   },
   {
     title: "Models on a short leash",
-    body: "Structured output, verbatim-quote checks, bounded repair, graceful fallback. The model proposes. Tested code decides.",
+    body: "Structured output, word-for-word quote checks, one chance to fix it, then a fallback. The model suggests. Tested code decides.",
     proof: "ANSME, SPECORA, KAL-KAR",
   },
   {
     title: "Ranking you can argue with",
-    body: "Recommendation engines that open into their own arithmetic, with golden-output tests so that Tuesday’s ranking matches Monday’s.",
+    body: "Recommenders that show their sums, and tests that make sure Tuesday’s ranking matches Monday’s.",
     proof: "NIVAAS, SPECORA",
   },
   {
     title: "Agents that ask first",
-    body: "Read-only tools, rule-based decisions, human approval enforced in the database itself, where no prompt can reach it.",
+    body: "Read-only tools, rules for decisions, and human approval enforced in the database, where no clever prompt can reach it.",
     proof: "RelayOps",
   },
   {
     title: "Backends that hold still",
-    body: "FastAPI, PostgreSQL, PostGIS, migrations, rate limits, SSRF guards. The unglamorous part, which is most of it.",
+    body: "FastAPI, PostgreSQL, PostGIS, migrations, rate limits, SSRF guards. The unglamorous part, also known as the job.",
     proof: "ANSME, NIVAAS",
   },
   {
     title: "Evaluation before adjectives",
-    body: "Frozen hold-out sets, before-and-after tables, and a limitations section longer than the feature list.",
+    body: "Frozen test sets, before-and-after tables, and the bad numbers left in.",
     proof: "NIVAAS, ANSME, RelayOps",
   },
 ];

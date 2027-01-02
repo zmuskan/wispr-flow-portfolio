@@ -1,4 +1,3 @@
-import { Link } from "react-router-dom";
 import { LAYERS, LINKS } from "@/data/profile";
 import "./portfolio.css";
 
@@ -7,19 +6,22 @@ export default function StillHero({ waiting = false }: { waiting?: boolean }) {
   return (
     <>
       <header className="still">
-        <img src="/media/portrait/poster.webp" alt={waiting ? "" : "Zaiba Muskan, lit from one side in amber light"} />
-        {!waiting && (
-          <div className="still-text">
-            <h1>Zaiba Muskan</h1>
-            <p className="still-creed">Somewhere between curiosity and chaos.</p>
+        <img src="/media/portrait/poster.webp" alt="" />
+        <div className="still-name" aria-hidden="true"><span>Zaiba</span><span>Muskan</span></div>
+        <img className="still-front" src="/media/portrait/portrait.webp" alt={waiting ? "" : "Zaiba Muskan, lit in amber, looking over one shoulder"} />
+        <div className="still-text">
+          <h1 className="sr">Zaiba Muskan, developer</h1>
+          <p className="role">Developer</p>
+          <p className="role-detail">Applied AI <i>·</i> Intelligent Systems <i>·</i> Creative Engineering</p>
+          <p className="still-creed">Somewhere between curiosity and chaos.</p>
+          {waiting ? <p className="still-links">Lighting the lamps</p> : (
             <p className="still-links">
               <a href="#work">See the work</a>
               <a href={LINKS.resume} target="_blank" rel="noreferrer">Résumé</a>
               <a href={LINKS.github} target="_blank" rel="noreferrer">GitHub</a>
-              <Link to="/portfolio#contact">Contact</Link>
             </p>
-          </div>
-        )}
+          )}
+        </div>
       </header>
       {!waiting && (
         <section className="still-mind" aria-label="Layers of the mind">

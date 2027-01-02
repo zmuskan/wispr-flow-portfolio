@@ -1,11 +1,11 @@
-import { AdaptiveDpr, PerformanceMonitor } from "@react-three/drei";
+import { PerformanceMonitor } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Bloom, EffectComposer } from "@react-three/postprocessing";
 import { lazy, Suspense, useEffect, useState } from "react";
 import * as THREE from "three";
 import type { Tier } from "@/lib/capabilities";
 import { ALCOVE, HALL, STOPS } from "../layout";
-import { getUI, rig, setUI, useUI } from "../state";
+import { rig, setUI, useUI } from "../state";
 import Opening from "./Opening";
 
 // The eye ships first. Everything behind it arrives while you are looking at it.
@@ -14,6 +14,8 @@ const Hall = lazy(() => import("./Hall"));
 
 const from = new THREE.Vector3(), at = new THREE.Vector3(), p2 = new THREE.Vector3(), l2 = new THREE.Vector3();
 const ANGLE: Record<string, number> = { nivaas: 0.5, ansme: 0.2, specora: 0.42, "kal-kar": 0.26 };
+/** Asked for by name in the address, so leave it alone. */
+const FIXED = new URLSearchParams(location.search).has("q");
 const drift = { x: 0, y: 0 };
 
 function CameraRig() {
@@ -35,7 +37,7 @@ function CameraRig() {
     drift.x += (rig.pointer.x - drift.x) * k;
     drift.y += (rig.pointer.y - drift.y) * k;
     const loose = THREE.MathUtils.smoothstep(rig.arrive, 0.3, 1);
-    from.set(rig.x + drift.x * 0.22 * loose, rig.y + drift.y * 0.12 * loose, getUI().phase === "open" ? rig.z : rig.ez);
+    from.set(rig.x + drift.x * 0.22 * loose, rig.y + drift.y * 0.12 * loose, rig.z);
     at.set(rig.lx + drift.x * 0.5 * loose, rig.ly + drift.y * 0.25 * loose, rig.lz);
     if (rig.inside > 0 && last) {
       const e = THREE.MathUtils.smootherstep(rig.inside, 0, 1);
@@ -87,11 +89,12 @@ export default function Experience({ tier, onSlow }: { tier: Tier; onSlow: () =>
     >
       <color attach="background" args={["#060403"]} />
       <fogExp2 attach="fog" args={["#0a0605", 0.055]} />
-      <PerformanceMonitor
-        flipflops={2}
-        onDecline={() => { setDpr((d) => Math.max(0.8, d * 0.8)); if (dpr <= 1) onSlow(); }}
-      />
-      <AdaptiveDpr />
+      {!FIXED && (
+        <PerformanceMonitor
+          flipflops={2}
+          onDecline={() => { if (dpr > 1) setDpr(1); else if (tier === "high") onSlow(); else setDpr(0.8); }}
+        />
+      )}
       <CameraRig />
       <Opening tier={tier} />
       <Suspense fallback={null}>

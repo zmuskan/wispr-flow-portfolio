@@ -15,15 +15,16 @@ export const rig = {
   split: 0,
   heat: 0,
   // camera
-  /** camera depth during entry. The scroll track owns x, y, z. */
-  ez: 4,
-  x: 0, y: 0, z: -1.9,
+  x: 0, y: 0, z: 4,
   lx: 0, ly: 0, lz: -8,
   // inside a project world
   inside: 0,
   exit: 0,
   pointer: { x: 0, y: 0 },
 };
+
+/** Lets things in the scene do what the buttons do. Set by Journey. */
+export const actions = { enter: (() => undefined) as (slug: Slug) => void };
 
 export interface UI {
   phase: Phase;

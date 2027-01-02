@@ -8,6 +8,43 @@ import { COMMON, OUTPUT } from "./glsl";
 const DIR = "/media/portrait/";
 const FRAMES = 54;
 const PIC_ASPECT = 1128 / 580;
+/** The film is packed: picture on top, and a half-size cut-out of the person underneath. */
+const FILM = 580 / 872;
+/** Narrower than this, the name goes on two lines above the head. */
+const STACK = 0.62;
+/** Portrait height on screen, as a share of half the viewport. */
+const idleHeight = (a: number) => (a < STACK ? 0.47 : Math.min(0.74, a * 0.62));
+
+/**
+ * My name, drawn once into a texture so the scene can light it and stand me in front of it.
+ * The real heading is in the page for everyone who is not looking at pixels.
+ */
+function nameTexture(stacked: boolean) {
+  const c = document.createElement("canvas");
+  c.width = stacked ? 1024 : 3072; c.height = stacked ? 640 : 480;
+  const t = new THREE.CanvasTexture(c);
+  t.anisotropy = 8;
+  const draw = () => {
+    const g = c.getContext("2d")!;
+    g.fillStyle = "#000"; g.fillRect(0, 0, c.width, c.height);
+    g.fillStyle = "#fff"; g.textBaseline = "alphabetic";
+    const fit = (text: string, x: number, width: number, y: number, squeeze = 1, track = 0) => {
+      g.letterSpacing = `${track}px`;
+      g.font = "430 400px 'Bodoni Moda Variable', 'Bodoni 72', Didot, Georgia, serif";
+      const m = g.measureText(text), k = width / (m.actualBoundingBoxLeft + m.actualBoundingBoxRight - track);
+      g.save(); g.translate(x + m.actualBoundingBoxLeft * k, y); g.scale(k, k * squeeze); g.fillText(text, 0, 0); g.restore();
+    };
+    if (stacked) { fit("ZAIBA", 12, 1000, 300, 0.92); fit("MUSKAN", 12, 1000, 606, 1.16); }
+    else {
+      // a breath between the words, about the width of a head
+      const gap = 500, w = c.width - 24 - gap, a = w * 0.456;
+      fit("ZAIBA", 12, a, 452, 1.2, 18); fit("MUSKAN", 12 + a + gap, w - a, 452, 1.2);
+    }
+    t.needsUpdate = true;
+  };
+  document.fonts.load("430 100px 'Bodoni Moda Variable'", "ZAIBA").then(draw, draw);
+  return t;
+}
 
 /** Where the eye is in the footage, traced by hand: [dolly progress, u, v]. */
 const EYE: [number, number, number][] = [
@@ -22,9 +59,10 @@ const eyeAt = (t: number) => {
 };
 
 const PICTURE = /* glsl */ `
-  uniform sampler2D uVideo, uFrame, uEyeTex, uPoster;
+  uniform sampler2D uVideo, uFrame, uEyeTex, uMatte, uDollyMatte, uName;
   uniform vec2 uC, uEyeS, uPointer;
-  uniform float uH, uAspect, uTime, uDolly, uIris, uIrisR, uUseFrame, uLive;
+  uniform float uH, uAspect, uTime, uDolly, uIris, uIrisR, uUseFrame, uLive, uNameOn, uMatteAt, uStack;
+  uniform vec4 uNameBox;
 
   vec3 grade(vec3 c){
     c = pow(max(c,0.), vec3(1.16,1.2,1.27));
@@ -68,7 +106,7 @@ const PICTURE = /* glsl */ `
     vec2 p = (s-uC)/hs;
     vec2 uv = p*.5+.5;
     vec2 cuv = clamp(uv,.004,.996);
-    vec3 vid = texture2D(uVideo,cuv).rgb;
+    vec3 vid = texture2D(uVideo,mix(cuv,vec2(cuv.x,cuv.y*${FILM.toFixed(6)}+${(1 - FILM).toFixed(6)}),uLive)).rgb;
     vid = mix(vid, pow(vid,vec3(2.2)), uLive); // video arrives as sRGB, stills are already linear
     vec3 pic = mix(vid, texture2D(uFrame,cuv).rgb, uUseFrame);
     pic = mix(pic, texture2D(uEyeTex,cuv).rgb, smoothstep(.0,.25,uIris));
@@ -82,7 +120,27 @@ const PICTURE = /* glsl */ `
     vec3 room = vec3(.05,.0225,.0088)*(.02+1.1*fall*fall)*(.35+1.1*hz) + vec3(.07,.03,.011)*floorGlow*(.4+.7*hz);
     float m = smoothstep(1.,.5,abs(p.x))*smoothstep(1.,.66,p.y)*smoothstep(-1.,-.5,p.y);
     vec3 c = mix(room, pic*mix(vec3(1.),mix(vec3(.62,.34,.16),vec3(1.),m),open), mix(1.,m,open));
-    c += FIRE*(dashes(s+uPointer*.012,26.,1.)*.55+dashes(s*vec2(1.,1.)+uPointer*.03,61.,2.)*.32)*open*smoothstep(.25,.9,abs(p.x));
+    float quiet = 0.; /* nothing bright may run through the letters */
+    if(uNameOn>.001){
+      vec2 nu = (s-uNameBox.xy)/uNameBox.zw*.5+.5;
+      float ink = (nu.x>0.&&nu.x<1.&&nu.y>0.&&nu.y<1.) ? texture2D(uName,nu).r : 0.;
+      /* The cut-out: from the film itself, then from a small sheet once the camera starts moving. */
+      float still = mix(texture2D(uMatte,cuv).r, texture2D(uVideo,vec2(cuv.x*.5,cuv.y*${(290 / 872).toFixed(6)})).r, uLive);
+      float fr = clamp(uMatteAt,0.,11.), f0=floor(fr), f1=min(f0+1.,11.); vec2 su=vec2(clamp(uv.x,.01,.99),clamp(uv.y,.01,.99));
+      float d0=texture2D(uDollyMatte,vec2((mod(f0,4.)+su.x)/4., 1.-(floor(f0/4.)+1.-su.y)/3.)).r;
+      float d1=texture2D(uDollyMatte,vec2((mod(f1,4.)+su.x)/4., 1.-(floor(f1/4.)+1.-su.y)/3.)).r;
+      float me = mix(still, mix(d0,d1,fr-f0), uUseFrame);
+      vec2 in_ = step(abs(p),vec2(1.)); me *= in_.x*in_.y*smoothstep(-1.,-.55,p.y);
+      quiet = smoothstep(-.1,.1,nu.y)*smoothstep(1.1,.9,nu.y)*uNameOn;
+      float away = uStack>.5 ? 0. : quiet*smoothstep(.34,.27,nu.x)*(1.-me);
+      c = mix(c, min(c, room*1.6+vec3(.05,.022,.008)), away);
+      /* Champagne at the top of each letter, copper at its foot, and the studio lamps burning through. */
+      float shine = .5+.5*sin(s.x*1.3-uTime*.22+s.y*2.);
+      vec3 gold = mix(vec3(.86,.43,.16), vec3(1.,.84,.6), smoothstep(.1,.72,uStack>.5?fract(nu.y*2.02):nu.y));
+      gold *= .74+.26*shine*shine; gold += dot(c,vec3(.33))*vec3(.5,.34,.18);
+      c = mix(c, gold, ink*(1.-smoothstep(.1,.8,me))*uNameOn);
+    }
+    c += FIRE*(dashes(s+uPointer*.012,26.,1.)*.55+dashes(s*vec2(1.,1.)+uPointer*.03,61.,2.)*.32)*open*(1.-quiet)*smoothstep(.25,.9,abs(p.x));
 
     if(uIris>.001){
       vec2 q = (s-uEyeS)/uIrisR;
@@ -185,6 +243,7 @@ export default function Opening({ tier }: { tier: Tier }) {
       return t;
     };
     const poster = load("poster.webp", true);
+    const data = (f: string) => { const t = load(f); t.colorSpace = THREE.NoColorSpace; return t; };
     const frameTex = new THREE.Texture();
     frameTex.colorSpace = THREE.SRGBColorSpace;
     frameTex.generateMipmaps = false;
@@ -192,7 +251,8 @@ export default function Opening({ tier }: { tier: Tier }) {
     frameTex.flipY = false; // bitmaps are flipped while decoding
     const uniforms = {
       uVideo: { value: poster as THREE.Texture }, uFrame: { value: poster as THREE.Texture },
-      uEyeTex: { value: load("eye.webp") }, uPoster: { value: poster },
+      uEyeTex: { value: load("eye.webp") }, uMatte: { value: data("poster-matte.webp") }, uDollyMatte: { value: data("dolly-matte.webp") },
+      uName: { value: null as THREE.Texture | null }, uNameOn: { value: 1 }, uNameBox: { value: new THREE.Vector4(0, 0, 1, 1) }, uMatteAt: { value: 0 }, uStack: { value: 0 },
       uC: { value: new THREE.Vector2() }, uEyeS: { value: new THREE.Vector2() }, uPointer: { value: new THREE.Vector2() },
       uH: { value: 0.7 }, uAspect: { value: 1 }, uTime: { value: 0 }, uDolly: { value: 0 }, uIris: { value: 0 },
       uIrisR: { value: 0.1 }, uUseFrame: { value: 0 }, uLive: { value: 0 }, uCrack: { value: 0 }, uShatter: { value: 0 }, uScale: { value: 1 },
@@ -230,6 +290,14 @@ export default function Opening({ tier }: { tier: Tier }) {
       shown.current = -1;
     };
   }, [video, tier, invalidate]);
+
+  const stacked = aspect < STACK;
+  useEffect(() => {
+    const t = nameTexture(stacked);
+    uniforms.uName.value = t;
+    uniforms.uStack.value = stacked ? 1 : 0;
+    return () => t.dispose();
+  }, [stacked, uniforms]);
 
   const shards = useMemo(() => shardGeometry(aspect, tier === "low" ? 15 : 21), [aspect, tier]);
   useEffect(() => () => shards.dispose(), [shards]);
@@ -327,7 +395,7 @@ export default function Opening({ tier }: { tier: Tier }) {
 
     const a = aspect;
     const [eu, ev] = eyeAt(d);
-    const idleH = a < 0.8 ? 0.47 : a < 1.3 ? 0.56 : 0.64;
+    const idleH = idleHeight(a);
     const cover = Math.max(1.06, (a * 1.24) / PIC_ASPECT);
     const H = Math.exp(THREE.MathUtils.lerp(Math.log(idleH), Math.log(cover), Math.pow(d, 0.85)));
     const irisBase = 0.0715 * 2 * H * PIC_ASPECT;
@@ -336,7 +404,16 @@ export default function Opening({ tier }: { tier: Tier }) {
     const zoom = Math.exp(Math.log(target / irisBase) * k);
     const h = H * zoom;
     // the eye drifts to the centre of the screen while everything grows around it
-    const idleC = [a < 0.8 ? 0.06 * a : -0.085 * a, a < 0.8 ? 0.1 : -0.02];
+    // centred on the head, not on the film
+    const idleC = [(a < STACK ? -0.03 : -0.075) * idleH * PIC_ASPECT, a < STACK ? 0.075 : 0.1];
+    const swell = Math.pow(H / idleH, 0.75);
+    if (a < STACK) u.uNameBox.value.set(-rig.pointer.x * 0.01, 0.06 + idleH * 1.2 * swell, a * 0.93 * swell, a * 0.93 * 0.625 * swell);
+    else {
+      const w = Math.min(a * 0.94, 2.1);
+      u.uNameBox.value.set(-rig.pointer.x * 0.02, idleC[1] + idleH * 0.34 * swell, w * swell, w * 0.15625 * swell);
+    }
+    u.uNameOn.value = 1 - THREE.MathUtils.smoothstep(d, 0.12, 0.42);
+    u.uMatteAt.value = (d * (FRAMES - 1)) / 2;
     const ex0 = idleC[0] + (eu * 2 - 1) * H * PIC_ASPECT, ey0 = idleC[1] + (1 - ev * 2) * H;
     const s = THREE.MathUtils.smootherstep(d, 0, 0.9);
     const px = rig.pointer.x, py = rig.pointer.y;

@@ -15,6 +15,17 @@ export default function City({ tier }: { tier: Tier }) {
   const pin = useRef<THREE.Group>(null!);
   const uniforms = useMemo(() => ({ uTime: { value: 0 }, uSel: { value: 0 }, uLens: { value: 0 } }), []);
 
+  const train = useRef<THREE.InstancedMesh>(null!);
+  // An elevated line, because a city without somewhere to be is a model.
+  const metro = useMemo(() => {
+    const names = ["Whitefield", "Marathahalli", "Indiranagar", "Jayanagar", "JP Nagar", "HSR Layout", "Koramangala"];
+    const stops = names.map((n) => LOCALITIES.find((l) => l.name === n)).filter((l) => !!l).map((l) => new THREE.Vector3(l.x, 0.34, l.z));
+    const curve = new THREE.CatmullRomCurve3(stops.length > 3 ? stops : [new THREE.Vector3(-1, 0.34, 0), new THREE.Vector3(0, 0.34, -1), new THREE.Vector3(1, 0.34, 0), new THREE.Vector3(0, 0.34, 1)], true, "centripetal");
+    const posts = new THREE.BufferGeometry().setFromPoints(curve.getSpacedPoints(70).flatMap((p) => [p, new THREE.Vector3(p.x, 0, p.z)]));
+    return { curve, rail: new THREE.TubeGeometry(curve, 220, 0.008, 5, true), posts };
+  }, []);
+  const o3 = useMemo(() => new THREE.Object3D(), []);
+
   const { geo, mats, count, roads } = useMemo(() => {
     let seed = 91;
     const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
@@ -41,12 +52,13 @@ export default function City({ tier }: { tier: Tier }) {
       return o.matrix.clone();
     });
     // each locality to its two nearest neighbours, which happens to draw something like a road map
-    const seg: number[] = [];
+    const seg: number[] = [], along: number[] = [];
     LOCALITIES.forEach((a) => {
       [...LOCALITIES].sort((p, q) => Math.hypot(p.x - a.x, p.z - a.z) - Math.hypot(q.x - a.x, q.z - a.z)).slice(1, 4)
-        .forEach((b) => seg.push(a.x, 0.012, a.z, b.x, 0.012, b.z));
+        .forEach((b) => { const r = rnd() * 9; seg.push(a.x, 0.012, a.z, b.x, 0.012, b.z); along.push(0, r, Math.hypot(a.x - b.x, a.z - b.z), r); });
     });
     const roads = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(seg, 3));
+    roads.setAttribute("aT", new THREE.Float32BufferAttribute(along, 2));
     return { geo, mats, count: list.length, roads };
   }, [tier]);
 
@@ -56,6 +68,13 @@ export default function City({ tier }: { tier: Tier }) {
   }, [mats]);
 
   useFrame((_, dt) => {
+    for (let i = 0; i < 10; i++) {
+      const u = (uniforms.uTime.value * 0.021 + (i < 5 ? 0 : 0.5) + (i % 5) * 0.0085) % 1;
+      const p = metro.curve.getPointAt(u), n = metro.curve.getPointAt((u + 0.004) % 1);
+      o3.position.copy(p); o3.position.y += 0.022; o3.lookAt(n.x, n.y + 0.022, n.z); o3.updateMatrix();
+      train.current.setMatrixAt(i, o3.matrix);
+    }
+    train.current.instanceMatrix.needsUpdate = true;
     const w = getWorlds(), l = LOCALITIES[w.city], k = 1 - Math.exp(-dt * 6);
     uniforms.uTime.value += Math.min(dt, 0.05);
     uniforms.uSel.value = w.city;
@@ -86,17 +105,23 @@ export default function City({ tier }: { tier: Tier }) {
               float tw=.75+.25*sin(uTime*(.3+h)+h*40.);
               float top=step(.5,vN.y); float heat=mix(.55,vI.y,uLens);
               vec3 c=vec3(.013,.006,.003)*(.45+vL.y*.9+.5*max(0.,vN.x));
-              c+=mix(EMBER,FIRE,heat)*on*tw*mix(.05,.9,real)*(.5+heat);
-              c+=AMBER*top*real*.09 + EMBER*exp(-vL.y*vI.w*9.)*.06;
+              c+=mix(EMBER,FIRE,heat)*on*tw*mix(.05,.95,real)*(.5+heat); c+=mix(COPPER,CHAMP,vL.y)*max(0.,dot(vN,normalize(vec3(.5,.35,-.8))))*(.05+.08*real);
+              c+=CHAMP*top*real*.08 + EMBER*exp(-vL.y*vI.w*9.)*.06;
               c+=sel*(FIRE*on*1.1+AMBER*(.12+.35*top));
               gl_FragColor=vec4(c*exp(-pow(vD*.05,2.)),1.); ${OUTPUT} }`} />
       </instancedMesh>
       <lineSegments geometry={roads}>
-        <lineBasicMaterial color="#e0802c" transparent opacity={0.3} blending={THREE.AdditiveBlending} depthWrite={false} />
+        {/* headlights one way, tail-lights the other */}
+        <shaderMaterial uniforms={uniforms} transparent depthWrite={false} blending={THREE.AdditiveBlending}
+          vertexShader={`attribute vec2 aT; varying vec2 vT; void main(){ vT=aT; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`}
+          fragmentShader={`varying vec2 vT; uniform float uTime; ${COMMON} void main(){ float s=vT.x*9.; float a=pow(fract(s-uTime*(.5+fract(vT.y)*.5)+vT.y),9.), b=pow(fract(-s-uTime*.55+vT.y*3.),9.); gl_FragColor=vec4(AMBER*.1+CHAMP*a*1.1+EMBER*b*.9,1.); ${OUTPUT} }`} />
       </lineSegments>
+      <mesh geometry={metro.rail}><meshBasicMaterial color={[0.75, 0.4, 0.17]} /></mesh>
+      <lineSegments geometry={metro.posts}><lineBasicMaterial color="#7a4320" /></lineSegments>
+      <instancedMesh ref={train} args={[undefined, undefined, 10]} frustumCulled={false}><boxGeometry args={[0.028, 0.034, 0.07]} /><meshBasicMaterial color={[1.25, 0.95, 0.62]} /></instancedMesh>
       <mesh position-y={-0.16}>
         <cylinderGeometry args={[2.5, 2.42, 0.3, 96]} />
-        <meshStandardMaterial color="#1a0e08" metalness={0.75} roughness={0.38} />
+        <meshStandardMaterial color="#5a3018" metalness={0.85} roughness={0.34} />
       </mesh>
       <mesh rotation-x={Math.PI / 2} position-y={-0.012}><torusGeometry args={[2.5, 0.012, 8, 128]} /><meshStandardMaterial color="#c08a4a" metalness={1} roughness={0.25} /></mesh>
       <mesh rotation-x={-Math.PI / 2} position-y={0.001} onClick={pick}
